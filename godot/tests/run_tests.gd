@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_levels()
 	_test_walking()
 	_test_stars()
+	_test_early_turns()
 	_test_random_walking()
 	_test_progress()
 	print("All tests passed." if _failures == 0 else "%d checks failed." % _failures)
@@ -123,6 +124,30 @@ func _test_stars() -> void:
 	_check(blocked.mistakes == 0, "walking against a hedge is not a mistake")
 	blocked.mistakes = 50
 	_check(blocked.stars() == 1, "there is always at least one star")
+
+
+# Pressing a side arrow a little early must turn at the next opening, not stop at the hedge.
+func _test_early_turns() -> void:
+	var tried := 0
+	for level in range(1, 60):
+		var game := _game_at(2, level)
+		for cell in game.maze.cells():
+			for way in Maze.DIRECTIONS:
+				var side := Vector2i(-way.y, way.x)
+				var next := cell + way
+				if game.maze.can_move(cell, way) and not game.is_open(cell, side) and game.maze.can_move(next, side):
+					game.player = cell
+					game.offset = Vector2.ZERO
+					while game.offset.dot(way) < 0.08:
+						game.walk(way, 0.02)
+					_check(game.leads_somewhere(side), "an early turn is understood")
+					for frame in 150:
+						game.walk(side, 0.02)
+						if game.player == next + side:
+							break
+					_check(game.player == next + side, "an early turn takes the next opening")
+					tried += 1
+	_check(tried > 20, "the test found corners to try")
 
 
 # Presses random directions for a long time, to look for ways to get stuck or slip through hedges.

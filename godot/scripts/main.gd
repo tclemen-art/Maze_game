@@ -9,16 +9,23 @@ const Maze := preload("res://scripts/maze.gd")
 const Progress := preload("res://scripts/progress.gd")
 
 enum State { AGE, ANIMAL, MAP, BUSY, WALKING, WON }
+# In the same order as Maze.DIRECTIONS.
+enum Arrow { NONE = -1, UP, RIGHT, DOWN, LEFT }
 
 const KEYS := {
-	KEY_UP: Vector2i.UP, KEY_W: Vector2i.UP,
-	KEY_RIGHT: Vector2i.RIGHT, KEY_D: Vector2i.RIGHT,
-	KEY_DOWN: Vector2i.DOWN, KEY_S: Vector2i.DOWN,
-	KEY_LEFT: Vector2i.LEFT, KEY_A: Vector2i.LEFT,
+	KEY_UP: Arrow.UP, KEY_W: Arrow.UP,
+	KEY_RIGHT: Arrow.RIGHT, KEY_D: Arrow.RIGHT,
+	KEY_DOWN: Arrow.DOWN, KEY_S: Arrow.DOWN,
+	KEY_LEFT: Arrow.LEFT, KEY_A: Arrow.LEFT,
 }
 const FOOTSTEP := 0.45  # Squares between two step sounds.
 const MAP_FOV := 30.0
-const WALK_FOV := 55.0
+const WALK_FOV := 60.0
+# Where the camera is, seen from the animal: how high (y) and how far behind (z).
+const CAMERA_PLACE := Vector3(0, 2.15, 2.3)
+# With a hedge right behind the animal, the camera looks over that hedge instead.
+const CAMERA_PLACE_AT_HEDGE := Vector3(0, 3.1, 1.5)
+const CAMERA_TARGET := Vector3(0, 0.5, -1.4)
 const MESSAGES := {
 	1: "Hooray! You found the way out!",
 	2: "Great job! Only a few wrong turns!",
@@ -29,7 +36,11 @@ var game := Game.new()
 var total_stars := 0
 var state := State.MAP
 var _held_keys: Array[Key] = []  # The newest one decides the direction.
-var _heading := Vector2i.UP
+var _arrow := Arrow.NONE
+var _heading := Vector2i.UP  # Where the animal goes while the same arrow is held.
+var _view := Vector2i.UP  # Where the camera looks. Arrows are meant from here.
+var _view_yaw := 0.0
+var _at_hedge := 0.0  # 1 when the camera has to look over a hedge.
 var _speed := 0.0  # Rises and falls quickly but softly, so walking feels natural.
 var _since_footstep := 0.0
 var _camera_spot := Vector3.ZERO  # Follows the animal a little more slowly.
@@ -84,8 +95,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key: Key = event.physical_keycode
 	if KEYS.has(key):
 		_held_keys.append(key)
-		if state == State.ANIMAL and KEYS[key].x != 0:
-			_highlight_animal(posmod(world.animal_kind + KEYS[key].x, Animal.COUNT))
+		if state == State.ANIMAL and KEYS[key] in [Arrow.LEFT, Arrow.RIGHT]:
+			var step := 1 if KEYS[key] == Arrow.RIGHT else -1
+			_highlight_animal(posmod(world.animal_kind + step, Animal.COUNT))
 	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		match state:
 			State.ANIMAL: _pick_animal(world.animal_kind)
@@ -99,9 +111,7 @@ func _process(delta: float) -> void:
 	if state == State.WALKING:
 		_walk(delta)
 	if _is_following:
-		_camera_spot = _camera_spot.lerp(world.animal.position, 1.0 - exp(-7.0 * delta))
-		camera.transform = _view_from_above(_camera_spot)
-		world.duck_hedges(camera.position, delta)
+		_follow(delta)
 
 
 #region Choosing
@@ -170,6 +180,8 @@ func _start_level(level: int) -> void:
 	game.start_level(level)
 	world.build(game)
 	_heading = Vector2i.UP
+	_view = Vector2i.UP
+	_view_yaw = 0.0
 	_swoop = 0.0
 	_show_map()
 
@@ -211,6 +223,7 @@ func _enter_maze() -> void:
 	world.hide_footprints()
 	await _swoop_to(1.0)
 	_camera_spot = world.animal.position
+	_arrow = Arrow.NONE
 	_speed = 0.0
 	_is_following = true
 	_set_state(State.WALKING)
@@ -235,29 +248,38 @@ func _swoop_to(target: float) -> void:
 func _set_swoop(amount: float) -> void:
 	_swoop = amount
 	_place_camera()
-	world.duck_hedges(camera.position, get_process_delta_time())
 
 #endregion
 #region Walking
 
-# Which way the child wants to go right now, or zero to stand still.
-func _wanted_direction() -> Vector2i:
+func _held_arrow() -> Arrow:
 	if %DirectionPad.held >= 0:
-		return Maze.DIRECTIONS[%DirectionPad.held]
+		return %DirectionPad.held
 	_held_keys = _held_keys.filter(func(key: Key) -> bool: return Input.is_physical_key_pressed(key))
-	return Vector2i.ZERO if _held_keys.is_empty() else KEYS[_held_keys.back()]
+	return Arrow.NONE if _held_keys.is_empty() else KEYS[_held_keys.back()]
 
 
 func _walk(delta: float) -> void:
-	var wanted := _wanted_direction()
-	if wanted != Vector2i.ZERO:
-		_heading = wanted
-	_speed = move_toward(_speed, 0.0 if wanted == Vector2i.ZERO else Config.WALK_SPEED, Config.WALK_SPEED * delta * 8.0)
+	var arrow := _held_arrow()
+	if arrow != _arrow:
+		_arrow = arrow
+		if arrow != Arrow.NONE:
+			# Decided once per press. While the arrow is held, the animal keeps going that way,
+			# even though the camera swings around behind it.
+			_heading = Maze.DIRECTIONS[(Maze.DIRECTIONS.find(_view) + arrow) % 4]
+	if arrow != Arrow.NONE and game.leads_somewhere(_heading):
+		_view = _heading
+
+	_speed = move_toward(_speed, 0.0 if arrow == Arrow.NONE else Config.WALK_SPEED, Config.WALK_SPEED * delta * 8.0)
+	var before := game.position()
 	var walked := game.walk(_heading, _speed * delta) if _speed > 0.0 else 0.0
 	if game.won:
 		_leave_maze()
 		return
-	world.move_animal(_heading, delta)
+	# Before a corner the animal still looks where it walks, not where it will turn.
+	var way := game.position() - before
+	var is_before_corner := absf(way.dot(_heading)) < walked * 0.5
+	world.move_animal(Vector2i(way.sign()) if is_before_corner else _heading, delta)
 	world.animal.is_walking = walked > 0.0001
 	_since_footstep += walked
 	if _since_footstep > FOOTSTEP:
@@ -279,7 +301,7 @@ func _leave_maze() -> void:
 	var view_end := Transform3D(Basis(Vector3.UP, yaw), world.outside(0.2, 0.0, 1.25))
 	var tween := create_tween().set_parallel()
 	tween.tween_property(animal, "rotation:y", yaw, 0.2)
-	tween.tween_property(animal, "position", world.outside(3.1, 0.5), 1.6)
+	tween.tween_property(animal, "position", world.outside(2.8, 0.45), 1.6)
 	tween.tween_method(func(amount: float) -> void:
 		camera.transform = view_start.interpolate_with(view_end, amount), 0.0, 1.0, 1.9).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(world.collect_star).set_delay(0.7)
@@ -326,7 +348,8 @@ func _place_camera() -> void:
 	var height := half_view / tan(deg_to_rad(MAP_FOV / 2))
 	var banner_space := half_view * 0.08  # Moves the map down a little, below the banner.
 	var above := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, height, -banner_space))
-	var close := _view_from_above(world.animal_spot())
+	_at_hedge = 1.0 if _is_hedge_behind() else 0.0
+	var close := _view_from_behind(world.animal_spot())
 
 	var down := smoothstep(0.0, 1.0, _swoop)
 	camera.transform = above.interpolate_with(close, down)
@@ -337,10 +360,22 @@ func _place_camera() -> void:
 	world.place_animal(depth)
 
 
-# The camera never turns, so left on the pad is always left on the screen and on the map.
-func _view_from_above(spot: Vector3) -> Transform3D:
-	var eye := spot + Vector3(0, 5.0, 4.4)
-	return Transform3D(Basis.IDENTITY, eye).looking_at(spot + Vector3(0, 0.5, -0.7))
+# Third person: close behind the animal, turning gently when it turns.
+func _follow(delta: float) -> void:
+	_camera_spot = _camera_spot.lerp(world.animal.position, 1.0 - exp(-10.0 * delta))
+	_view_yaw = lerp_angle(_view_yaw, world.yaw_for(_view), 1.0 - exp(-4.5 * delta))
+	_at_hedge = lerpf(_at_hedge, 1.0 if _is_hedge_behind() else 0.0, 1.0 - exp(-3.5 * delta))
+	camera.transform = _view_from_behind(_camera_spot)
+
+
+func _is_hedge_behind() -> bool:
+	return not game.is_open(game.player, -_view)
+
+
+func _view_from_behind(spot: Vector3) -> Transform3D:
+	var turned := Basis(Vector3.UP, _view_yaw)
+	var eye := spot + turned * CAMERA_PLACE.lerp(CAMERA_PLACE_AT_HEDGE, _at_hedge)
+	return Transform3D(Basis.IDENTITY, eye).looking_at(spot + turned * CAMERA_TARGET)
 
 
 func _set_state(new_state: State) -> void:

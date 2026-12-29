@@ -29,8 +29,8 @@ There is also an earlier browser version, which is a plain 2D maze without the m
 | 5–6 | 4 x 4 | 6 x 6 | Levels 1 and 2 |
 | 7+ | 5 x 5 | 8 x 8 | None |
 
-The camera never turns, so left on the pad is always left on the screen and on the map. The
-animal finds its way around corners by itself, so children don't have to aim.
+The camera stays close behind the animal and turns with it. Left on the pad always means left
+on the screen. The animal finds its way around corners by itself, so children don't have to aim.
 
 There is no timer and no way to lose. A mushroom, a ball, a snowman, a flower and a present are
 on the map and in the maze, to help children remember. Hedges that would hide the animal sink

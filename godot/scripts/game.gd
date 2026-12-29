@@ -9,6 +9,7 @@ const LANDMARK_KINDS := 5
 # Measured in squares from the middle of the current one.
 const SIDE_ROOM := 0.15  # How far the animal can go toward a hedge.
 const CORNER_HELP := 0.3  # From here on, the animal slips around the corner into the next square.
+const EARLY_TURN := 0.02  # The same, when it is already walking toward that square.
 const NEXT_SQUARE := 0.6  # A bit past the edge, so standing on the line does not flip back and forth.
 
 var rng := RandomNumberGenerator.new()
@@ -25,6 +26,7 @@ var won := false
 var mistakes := 0
 
 var _is_off_route := false
+var _last_way := Vector2i.ZERO  # The way the animal last walked along a path.
 
 
 func _init() -> void:
@@ -63,6 +65,22 @@ func is_open(cell: Vector2i, toward: Vector2i) -> bool:
 	return maze.can_move(cell, toward) or (cell == exit_cell and toward == exit_direction)
 
 
+## True if the animal can go that way from here, maybe around the next corner.
+func leads_somewhere(direction: Vector2i) -> bool:
+	return is_open(player, direction) or _corner_toward(direction) != Vector2i.ZERO
+
+
+# The way to the neighboring square from which the animal can go in `direction`, or zero.
+func _corner_toward(direction: Vector2i) -> Vector2i:
+	var side := Vector2i(absi(direction.y), absi(direction.x))
+	var aside := offset.dot(side)
+	var sideways := side * int(signf(aside))
+	var needed := EARLY_TURN if sideways == _last_way else CORNER_HELP
+	if absf(aside) > needed and maze.can_move(player, sideways) and is_open(player + sideways, direction):
+		return sideways
+	return Vector2i.ZERO
+
+
 ## Walks up to `distance` squares in one of Maze.DIRECTIONS and returns how far the animal got.
 ## Children don't have to aim: near an opening, the animal moves around the corner by itself.
 func walk(direction: Vector2i, distance: float) -> float:
@@ -73,19 +91,15 @@ func walk(direction: Vector2i, distance: float) -> float:
 	var ahead := offset.dot(direction)
 	var aside := offset.dot(side)
 
-	if absf(aside) > SIDE_ROOM + 0.001:  # The extra bit allows for rounding.
-		# Between two squares, with hedges ahead. Slip toward the square that is open that way.
-		var sideways := side * int(signf(aside))
-		var next := player + sideways
-		if is_open(player, direction):
+	if is_open(player, direction):
+		if absf(aside) > SIDE_ROOM + 0.001:  # The extra bit allows for rounding.
 			aside = move_toward(aside, 0.0, distance)
-		elif absf(aside) > CORNER_HELP and maze.can_move(player, sideways) and is_open(next, direction):
-			aside += signf(aside) * distance
 		else:
-			ahead = maxf(ahead, minf(ahead + distance, SIDE_ROOM))
-	elif is_open(player, direction):
-		ahead += distance
-		aside = move_toward(aside, 0.0, distance * 0.4)
+			ahead += distance
+			aside = move_toward(aside, 0.0, distance * 0.4)
+			_last_way = direction
+	elif _corner_toward(direction) != Vector2i.ZERO:
+		aside += signf(aside) * distance
 	else:
 		ahead = maxf(ahead, minf(ahead + distance, SIDE_ROOM))
 
@@ -134,6 +148,7 @@ func _choose_start() -> void:
 	start = options[rng.randi_range(0, options.size() - 1)]
 	player = start
 	offset = Vector2.ZERO
+	_last_way = Vector2i.ZERO
 
 
 # The exit is always at the top, so the castle behind it is in view while walking. Of the

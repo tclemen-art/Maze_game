@@ -9,15 +9,15 @@ const Scenery := preload("res://scripts/scenery.gd")
 const Shapes := preload("res://scripts/shapes.gd")
 
 const CELL := 2.0
-const WALL_HEIGHT := 2.4
+const WALL_HEIGHT := 1.8
 const WALL_THICKNESS := 0.3
 const STAR_HEIGHT := 1.1
-const DUCKED := 0.2  # How much of a hedge is left when it makes room for the view.
 const FLAT := 0.02
 
 # On the map the animal lies on its back, so children see its face.
 const ON_MAP := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
-const ANIMAL_SCALE := 0.9
+const SCALE_ON_MAP := 0.95
+const SCALE_IN_MAZE := 0.75
 const ABOVE_OBJECTS := 2.2
 
 var animal_kind := 0
@@ -84,7 +84,7 @@ func set_depth(amount: float) -> void:
 	for landmark: Node3D in _landmarks.get_children():
 		var shape: Node3D = landmark.get_child(0)
 		shape.position = Vector3(0.62, 0, -0.62) * lerpf(0.5, 1.0, amount)
-		shape.scale = Vector3.ONE * lerpf(1.6, 0.75, amount)
+		shape.scale = Vector3.ONE * lerpf(1.6, 0.7, amount)
 
 
 func set_animal(kind: int) -> void:
@@ -100,8 +100,8 @@ func set_animal(kind: int) -> void:
 func place_animal(standing: float) -> void:
 	var spot := animal_spot()
 	var turned := Quaternion(ON_MAP).slerp(Quaternion.from_euler(Vector3(0, _yaw, 0)), standing)
-	animal.basis = Basis(turned).scaled(Vector3.ONE * ANIMAL_SCALE)
-	animal.position = spot + Vector3(0, ABOVE_OBJECTS, 0.75 * ANIMAL_SCALE) * (1.0 - standing)
+	animal.basis = Basis(turned).scaled(Vector3.ONE * lerpf(SCALE_ON_MAP, SCALE_IN_MAZE, standing))
+	animal.position = spot + Vector3(0, ABOVE_OBJECTS, 0.75 * SCALE_ON_MAP) * (1.0 - standing)
 	animal.has_shadow = standing > 0.5  # On the map it floats, so a shadow would confuse.
 
 
@@ -114,22 +114,6 @@ func move_animal(direction: Vector2i, delta: float) -> void:
 	_yaw = lerp_angle(_yaw, yaw_for(direction), 1.0 - exp(-12.0 * delta))
 	animal.position = animal_spot()
 	animal.rotation = Vector3(0, _yaw, 0)
-
-
-## Hedges between the camera and the animal sink down, so the animal is always visible.
-func duck_hedges(camera_position: Vector3, delta: float) -> void:
-	var sideways := (animal.position - camera_position).cross(Vector3.UP).normalized() * 0.45
-	var targets: Array[Vector3] = [
-		animal.position + sideways, animal.position - sideways, animal.position + Vector3.UP,
-	]
-	for hedge: Node3D in _walls.get_children():
-		var space: AABB = hedge.get_meta("space")
-		var blocks := false
-		for target in targets:
-			if space.intersects_segment(camera_position, target):
-				blocks = true
-		hedge.scale.y = move_toward(hedge.scale.y, DUCKED if blocks else 1.0, delta * 3.0)
-		hedge.position.y = WALL_HEIGHT / 2 * hedge.scale.y
 
 
 ## Draws footprints from the child to the exit, one after another.
@@ -195,8 +179,7 @@ func _add_wall(cell: Vector2i, direction: Vector2i) -> void:
 	if direction.x != 0:
 		size = Vector3(WALL_THICKNESS, WALL_HEIGHT, length)
 	var middle := to_world(cell) + _to_3d(direction) * CELL / 2 + Vector3.UP * WALL_HEIGHT / 2
-	var hedge := Shapes.add(_walls, Shapes.box(size), _hedge, middle)
-	hedge.set_meta("space", AABB(middle - size / 2, size))
+	Shapes.add(_walls, Shapes.box(size), _hedge, middle)
 
 
 func _add_exit() -> void:
