@@ -5,20 +5,20 @@ const Animal := preload("res://scripts/animal.gd")
 const AnimalCard := preload("res://scripts/animal_card.gd")
 const Config := preload("res://scripts/config.gd")
 const Game := preload("res://scripts/game.gd")
+const Maze := preload("res://scripts/maze.gd")
 const Progress := preload("res://scripts/progress.gd")
 
 enum State { AGE, ANIMAL, MAP, BUSY, WALKING, WON }
 
-const NOTHING := -100
-# How far to turn before walking, in quarter turns to the right.
 const KEYS := {
-	KEY_UP: 0, KEY_W: 0,
-	KEY_RIGHT: 1, KEY_D: 1,
-	KEY_DOWN: 2, KEY_S: 2,
-	KEY_LEFT: -1, KEY_A: -1,
+	KEY_UP: Vector2i.UP, KEY_W: Vector2i.UP,
+	KEY_RIGHT: Vector2i.RIGHT, KEY_D: Vector2i.RIGHT,
+	KEY_DOWN: Vector2i.DOWN, KEY_S: Vector2i.DOWN,
+	KEY_LEFT: Vector2i.LEFT, KEY_A: Vector2i.LEFT,
 }
+const FOOTSTEP := 0.45  # Squares between two step sounds.
 const MAP_FOV := 30.0
-const WALK_FOV := 58.0
+const WALK_FOV := 55.0
 const MESSAGES := {
 	1: "Hooray! You found the way out!",
 	2: "Great job! Only a few wrong turns!",
@@ -28,9 +28,11 @@ const MESSAGES := {
 var game := Game.new()
 var total_stars := 0
 var state := State.MAP
-var _next_step := NOTHING  # Remembers a press made while the last step is finishing.
-var _yaw := 0.0  # Where the animal looks.
-var _camera_yaw := 0.0  # Follows a little more slowly.
+var _held_keys: Array[Key] = []  # The newest one decides the direction.
+var _heading := Vector2i.UP
+var _speed := 0.0  # Rises and falls quickly but softly, so walking feels natural.
+var _since_footstep := 0.0
+var _camera_spot := Vector3.ZERO  # Follows the animal a little more slowly.
 var _swoop := 0.0  # 0 is the map, 1 is inside the maze.
 var _is_following := false
 var _reward: Tween
@@ -45,10 +47,6 @@ func _ready() -> void:
 	%GoButton.pressed.connect(_enter_maze)
 	%NextButton.pressed.connect(_next_level)
 	%MapButton.pressed.connect(_look_at_map)
-	%UpButton.button_down.connect(_ask_for.bind(0))
-	%RightButton.button_down.connect(_ask_for.bind(1))
-	%DownButton.button_down.connect(_ask_for.bind(2))
-	%LeftButton.button_down.connect(_ask_for.bind(-1))
 	%AnimalButton.pressed.connect(_show_animals)
 	%AgeButton.pressed.connect(_show_ages)
 	%LevelLabel.gui_input.connect(_on_level_label_input)
@@ -85,10 +83,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	var key: Key = event.physical_keycode
 	if KEYS.has(key):
-		if state == State.ANIMAL and absi(KEYS[key]) == 1:
-			_highlight_animal(posmod(world.animal_kind + KEYS[key], Animal.COUNT))
-		else:
-			_ask_for(KEYS[key])
+		_held_keys.append(key)
+		if state == State.ANIMAL and KEYS[key].x != 0:
+			_highlight_animal(posmod(world.animal_kind + KEYS[key].x, Animal.COUNT))
 	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		match state:
 			State.ANIMAL: _pick_animal(world.animal_kind)
@@ -100,27 +97,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if state == State.WALKING:
-		var step := _next_step
-		_next_step = NOTHING
-		if step == NOTHING and _is_up_held() and game.is_open(game.player, game.direction()):
-			step = 0
-		if step == NOTHING:
-			world.animal.is_walking = false
-		else:
-			_step(step)
+		_walk(delta)
 	if _is_following:
-		camera.transform = _view_from_behind(world.animal.position, _camera_yaw)
+		_camera_spot = _camera_spot.lerp(world.animal.position, 1.0 - exp(-7.0 * delta))
+		camera.transform = _view_from_above(_camera_spot)
 		world.duck_hedges(camera.position, delta)
-
-
-func _ask_for(quarter_turns: int) -> void:
-	if %WalkButtons.visible:
-		_next_step = quarter_turns
-
-
-func _is_up_held() -> bool:
-	return (%UpButton.is_pressed() or Input.is_physical_key_pressed(KEY_UP)
-			or Input.is_physical_key_pressed(KEY_W))
 
 
 #region Choosing
@@ -188,8 +169,7 @@ func _saved_level() -> int:
 func _start_level(level: int) -> void:
 	game.start_level(level)
 	world.build(game)
-	_yaw = 0.0
-	_camera_yaw = 0.0
+	_heading = Vector2i.UP
 	_swoop = 0.0
 	_show_map()
 
@@ -230,7 +210,8 @@ func _enter_maze() -> void:
 	sounds.play("go")
 	world.hide_footprints()
 	await _swoop_to(1.0)
-	_camera_yaw = _yaw
+	_camera_spot = world.animal.position
+	_speed = 0.0
 	_is_following = true
 	_set_state(State.WALKING)
 
@@ -259,45 +240,29 @@ func _set_swoop(amount: float) -> void:
 #endregion
 #region Walking
 
-func _step(quarter_turns: int) -> void:
-	state = State.BUSY
-	var animal: Animal = world.animal
-	var new_yaw := _yaw - quarter_turns * PI / 2
-	if not game.step(quarter_turns):
-		await _bump(new_yaw)
-		state = State.WALKING
-		return
+# Which way the child wants to go right now, or zero to stand still.
+func _wanted_direction() -> Vector2i:
+	if %DirectionPad.held >= 0:
+		return Maze.DIRECTIONS[%DirectionPad.held]
+	_held_keys = _held_keys.filter(func(key: Key) -> bool: return Input.is_physical_key_pressed(key))
+	return Vector2i.ZERO if _held_keys.is_empty() else KEYS[_held_keys.back()]
 
-	sounds.play("step")
-	_yaw = new_yaw
-	animal.is_walking = true
+
+func _walk(delta: float) -> void:
+	var wanted := _wanted_direction()
+	if wanted != Vector2i.ZERO:
+		_heading = wanted
+	_speed = move_toward(_speed, 0.0 if wanted == Vector2i.ZERO else Config.WALK_SPEED, Config.WALK_SPEED * delta * 8.0)
+	var walked := game.walk(_heading, _speed * delta) if _speed > 0.0 else 0.0
 	if game.won:
-		await _leave_maze()
+		_leave_maze()
 		return
-	# The animal turns quickly and walks. The camera swings around behind it more gently.
-	var tween := create_tween().set_parallel()
-	tween.tween_property(animal, "rotation:y", _yaw, 0.3)
-	tween.tween_property(animal, "position", world.to_world(game.player), Config.STEP_TIME)
-	if quarter_turns != 0:
-		var turn_time := Config.TURN_TIME * (1.4 if quarter_turns == 2 else 1.0)
-		tween.tween_property(self, "_camera_yaw", _yaw, turn_time).set_trans(Tween.TRANS_SINE)
-	await tween.finished
-	state = State.WALKING
-
-
-# The animal looks at the hedge, bumps it softly and turns back.
-func _bump(toward: float) -> void:
-	var animal: Animal = world.animal
-	animal.is_walking = false
-	sounds.play("bump")
-	var home: Vector3 = animal.position
-	var nudge := Vector3.FORWARD.rotated(Vector3.UP, toward) * 0.3
-	var tween := create_tween().set_trans(Tween.TRANS_SINE)
-	tween.tween_property(animal, "rotation:y", toward, 0.18)
-	tween.tween_property(animal, "position", home + nudge, 0.12)
-	tween.tween_property(animal, "position", home, 0.18)
-	tween.tween_property(animal, "rotation:y", _yaw, 0.18)
-	await tween.finished
+	world.move_animal(_heading, delta)
+	world.animal.is_walking = walked > 0.0001
+	_since_footstep += walked
+	if _since_footstep > FOOTSTEP:
+		_since_footstep = 0.0
+		sounds.play("step")
 
 
 # Walks through the rainbow to the star. The camera stops behind the rainbow and watches.
@@ -306,19 +271,22 @@ func _leave_maze() -> void:
 	Progress.save({_level_key(): game.level + 1, "stars": total_stars})
 	_set_state(State.BUSY)
 	_is_following = false
+	var yaw: float = world.yaw_for(game.exit_direction)
 	var animal: Animal = world.animal
+	animal.is_walking = true
+	animal.rotation.y = yaw + wrapf(animal.rotation.y - yaw, -PI, PI)  # Turns the short way.
 	var view_start := camera.transform
-	var view_end := Transform3D(Basis(Vector3.UP, _yaw), world.outside(0.2, 0.0, 1.25))
+	var view_end := Transform3D(Basis(Vector3.UP, yaw), world.outside(0.2, 0.0, 1.25))
 	var tween := create_tween().set_parallel()
-	tween.tween_property(animal, "rotation:y", _yaw, 0.3)
-	tween.tween_property(animal, "position", world.outside(3.1, 0.5), 1.9)
+	tween.tween_property(animal, "rotation:y", yaw, 0.2)
+	tween.tween_property(animal, "position", world.outside(3.1, 0.5), 1.6)
 	tween.tween_method(func(amount: float) -> void:
 		camera.transform = view_start.interpolate_with(view_end, amount), 0.0, 1.0, 1.9).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(world.collect_star).set_delay(1.1)
+	tween.tween_callback(world.collect_star).set_delay(0.7)
+	tween.tween_callback(animal.set.bind("is_walking", false)).set_delay(1.6)
 	await tween.finished
-	animal.is_walking = false
 	var turn := create_tween()
-	turn.tween_property(animal, "rotation:y", _yaw + PI, 0.4)
+	turn.tween_property(animal, "rotation:y", yaw + PI, 0.4)
 	await turn.finished
 	animal.is_jumping = true
 	_set_state(State.WON)
@@ -350,7 +318,7 @@ func _on_size_changed() -> void:
 		_place_camera()
 
 
-# Moves the camera from high above the map to its place behind the animal, while the hedges grow.
+# Moves the camera from high above the map down to the animal, while the hedges grow.
 func _place_camera() -> void:
 	var view := get_viewport().get_visible_rect().size
 	var fits := minf(1.0, view.x / view.y) * 0.84
@@ -358,10 +326,10 @@ func _place_camera() -> void:
 	var height := half_view / tan(deg_to_rad(MAP_FOV / 2))
 	var banner_space := half_view * 0.08  # Moves the map down a little, below the banner.
 	var above := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, height, -banner_space))
-	var behind := _view_from_behind(world.to_world(game.player), _yaw)
+	var close := _view_from_above(world.animal_spot())
 
 	var down := smoothstep(0.0, 1.0, _swoop)
-	camera.transform = above.interpolate_with(behind, down)
+	camera.transform = above.interpolate_with(close, down)
 	# Upright screens are narrow, so they need a wider view.
 	camera.fov = lerpf(MAP_FOV, WALK_FOV if view.x > view.y else WALK_FOV + 14.0, down)
 	var depth := smoothstep(0.1, 0.8, _swoop)
@@ -369,15 +337,14 @@ func _place_camera() -> void:
 	world.place_animal(depth)
 
 
-func _view_from_behind(spot: Vector3, yaw: float) -> Transform3D:
-	var turned := Basis(Vector3.UP, yaw)
-	var eye := spot + turned * Vector3(0, 3.2, 3.1)
-	return Transform3D(Basis.IDENTITY, eye).looking_at(spot + turned * Vector3(0, 0.9, -1.3))
+# The camera never turns, so left on the pad is always left on the screen and on the map.
+func _view_from_above(spot: Vector3) -> Transform3D:
+	var eye := spot + Vector3(0, 5.0, 4.4)
+	return Transform3D(Basis.IDENTITY, eye).looking_at(spot + Vector3(0, 0.5, -0.7))
 
 
 func _set_state(new_state: State) -> void:
 	state = new_state
-	_next_step = NOTHING
 	%Banner.visible = state not in [State.BUSY, State.WALKING]
 	match state:
 		State.AGE: %Message.text = "How old are you?"
@@ -391,7 +358,7 @@ func _set_state(new_state: State) -> void:
 	%AgeButton.label = Config.AGE_GROUPS[game.age_group]["name"]
 	%AnimalButton.visible = state == State.MAP
 	%GoButton.visible = state == State.MAP
-	%WalkButtons.visible = state == State.WALKING
+	%DirectionPad.visible = state == State.WALKING
 	%MapButton.visible = state == State.WALKING and Config.CAN_LOOK_AGAIN
 	%NextButton.visible = state == State.WON
 	%Reward.visible = state == State.WON

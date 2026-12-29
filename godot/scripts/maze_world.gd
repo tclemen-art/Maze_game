@@ -12,7 +12,7 @@ const CELL := 2.0
 const WALL_HEIGHT := 2.4
 const WALL_THICKNESS := 0.3
 const STAR_HEIGHT := 1.1
-const DUCKED := 0.1  # How much of a hedge is left when it makes room for the view.
+const DUCKED := 0.2  # How much of a hedge is left when it makes room for the view.
 const FLAT := 0.02
 
 # On the map the animal lies on its back, so children see its face.
@@ -28,10 +28,10 @@ var _content: Node3D
 var _walls: Node3D
 var _landmarks: Node3D
 var _footprints: Node3D
-var _arrow: Node3D
 var _star: Node3D
 var _scenery: Node3D
 var _is_star_collected := false
+var _yaw := 0.0
 var _hedge := _make_hedge()
 
 
@@ -68,9 +68,8 @@ func build(game: Game) -> void:
 		_landmarks.add_child(landmark)
 
 	_add_exit()
-	_arrow = Shapes.arrow()
-	_content.add_child(_arrow)
 	animal = null
+	_yaw = 0.0
 	set_animal(animal_kind)
 	set_depth(0.0)
 
@@ -84,8 +83,8 @@ func set_depth(amount: float) -> void:
 	# Objects are bigger on the map, then shrink into a corner so there is room to walk past.
 	for landmark: Node3D in _landmarks.get_children():
 		var shape: Node3D = landmark.get_child(0)
-		shape.position = Vector3(0.58, 0, -0.58) * lerpf(0.5, 1.0, amount)
-		shape.scale = Vector3.ONE * lerpf(1.6, 0.9, amount)
+		shape.position = Vector3(0.62, 0, -0.62) * lerpf(0.5, 1.0, amount)
+		shape.scale = Vector3.ONE * lerpf(1.6, 0.75, amount)
 
 
 func set_animal(kind: int) -> void:
@@ -99,15 +98,22 @@ func set_animal(kind: int) -> void:
 
 ## Lies flat on the map at 0 and stands in the maze at 1.
 func place_animal(standing: float) -> void:
-	var spot := to_world(_game.player)
-	var yaw := yaw_for(_game.facing)
-	var turned := Quaternion(ON_MAP).slerp(Quaternion.from_euler(Vector3(0, yaw, 0)), standing)
+	var spot := animal_spot()
+	var turned := Quaternion(ON_MAP).slerp(Quaternion.from_euler(Vector3(0, _yaw, 0)), standing)
 	animal.basis = Basis(turned).scaled(Vector3.ONE * ANIMAL_SCALE)
 	animal.position = spot + Vector3(0, ABOVE_OBJECTS, 0.75 * ANIMAL_SCALE) * (1.0 - standing)
 	animal.has_shadow = standing > 0.5  # On the map it floats, so a shadow would confuse.
-	_arrow.visible = standing == 0.0
-	_arrow.position = spot + Vector3.UP * ABOVE_OBJECTS
-	_arrow.rotation.y = yaw
+
+
+func animal_spot() -> Vector3:
+	return to_world(_game.position())
+
+
+## Puts the animal where the game says it is and turns it smoothly.
+func move_animal(direction: Vector2i, delta: float) -> void:
+	_yaw = lerp_angle(_yaw, yaw_for(direction), 1.0 - exp(-12.0 * delta))
+	animal.position = animal_spot()
+	animal.rotation = Vector3(0, _yaw, 0)
 
 
 ## Hedges between the camera and the animal sink down, so the animal is always visible.
@@ -122,7 +128,7 @@ func duck_hedges(camera_position: Vector3, delta: float) -> void:
 		for target in targets:
 			if space.intersects_segment(camera_position, target):
 				blocks = true
-		hedge.scale.y = move_toward(hedge.scale.y, DUCKED if blocks else 1.0, delta * 4.0)
+		hedge.scale.y = move_toward(hedge.scale.y, DUCKED if blocks else 1.0, delta * 3.0)
 		hedge.position.y = WALL_HEIGHT / 2 * hedge.scale.y
 
 
@@ -158,8 +164,8 @@ func hide_footprints() -> void:
 
 
 ## The middle of a square. The whole maze is centered on zero.
-func to_world(cell: Vector2i) -> Vector3:
-	var offset := Vector2(cell) - Vector2(_game.maze.size - Vector2i.ONE) / 2
+func to_world(cell: Vector2) -> Vector3:
+	var offset := cell - Vector2(_game.maze.size - Vector2i.ONE) / 2
 	return Vector3(offset.x, 0, offset.y) * CELL
 
 
@@ -173,8 +179,8 @@ func radius() -> float:
 	return _game.maze.size.x * CELL / 2 + CELL * 1.4
 
 
-static func yaw_for(facing: int) -> float:
-	return -facing * PI / 2
+static func yaw_for(direction: Vector2i) -> float:
+	return atan2(-direction.x, -direction.y)
 
 
 func _add_floor(cell: Vector2i) -> void:

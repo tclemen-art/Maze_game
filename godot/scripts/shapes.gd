@@ -82,16 +82,6 @@ static func landmark(kind: int) -> Node3D:
 	return root
 
 
-## Lies on the map in front of the animal and points the way it is looking.
-static func arrow() -> Node3D:
-	var root := Node3D.new()
-	var tip := PrismMesh.new()
-	tip.size = Vector3(0.62, 0.42, 0.06)
-	add(root, tip, material(Config.FOOTPRINT_COLOR), Vector3(0, 0.2, -1.0)).rotation.x = -PI / 2
-	root.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return root
-
-
 ## A rainbow to walk through, wide enough for one maze square.
 static func rainbow(width: float) -> Node3D:
 	var root := Node3D.new()

@@ -12,15 +12,14 @@ There is also an earlier browser version, which is a plain 2D maze without the m
 
 1. Choose an age: 3–4, 5–6 or 7+. This sets how big the mazes are.
 2. Choose an animal: bear, bunny, cat, dog, panda or penguin.
-3. Look at the map. The red arrow shows which way the animal is looking.
+3. Look at the map and remember the way to the star.
 4. Press the green button to go inside. The camera follows the animal.
-5. Walk with the arrow buttons or the arrow keys, through the rainbow to the star.
+5. Hold an arrow on the round pad, or an arrow key, to walk. Let go to stop. Walk through the
+   rainbow to the star.
 
 | Key | What it does |
 | --- | --- |
-| Up or W | Walk ahead |
-| Left, Right or A, D | Walk to that side |
-| Down or S | Walk back |
+| Arrow keys or W, A, S, D | Hold to walk that way |
 | M | Look at the map again |
 | Space or Enter | Go, or next maze |
 
@@ -30,12 +29,15 @@ There is also an earlier browser version, which is a plain 2D maze without the m
 | 5–6 | 4 x 4 | 6 x 6 | Levels 1 and 2 |
 | 7+ | 5 x 5 | 8 x 8 | None |
 
+The camera never turns, so left on the pad is always left on the screen and on the map. The
+animal finds its way around corners by itself, so children don't have to aim.
+
 There is no timer and no way to lose. A mushroom, a ball, a snowman, a flower and a present are
 on the map and in the maze, to help children remember. Hedges that would hide the animal sink
 down. Colors, sounds and movement are soft on purpose, so children are not overstimulated.
 
 At the end the child always gets one to three stars. No wrong turns earns three stars, one or
-two wrong turns earn two. Bumping into a hedge or looking at the map again never counts as a
+two wrong turns earn two. Walking against a hedge or looking at the map again never counts as a
 mistake. All stars are collected next to the level number.
 
 The round button at the top left goes back to choose another animal, and from there another age.
@@ -113,6 +115,7 @@ Run the tests with `npm test`. GitHub also runs them on every push to `main` and
 | `godot/scripts/animal_card.gd` | A card on the choosing screens |
 | `godot/scripts/scenery.gd` | The world behind the exit: castle, hills, trees |
 | `godot/scripts/star_icon.gd` | The stars at the end |
+| `godot/scripts/direction_pad.gd` | The round pad for walking |
 | `godot/scripts/icon_button.gd` | The big picture buttons |
 | `godot/scripts/sounds.gd` | Makes the sounds |
 | `godot/scripts/progress.gd` | Remembers the age, animal, levels and stars |

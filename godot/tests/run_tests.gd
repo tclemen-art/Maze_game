@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_levels()
 	_test_walking()
 	_test_stars()
+	_test_random_walking()
 	_test_progress()
 	print("All tests passed." if _failures == 0 else "%d checks failed." % _failures)
 	quit(mini(_failures, 1))
@@ -47,9 +48,16 @@ func _game_at(age_group: int, level: int) -> Game:
 	return game
 
 
-# How far to turn from the way the player looks to reach a neighboring square.
-func _turn_toward(game: Game, next: Vector2i) -> int:
-	return posmod(Maze.DIRECTIONS.find(next - game.player) - game.facing, 4)
+# Holds one direction like a child would, until the animal reaches the next square.
+func _walk_to(game: Game, next: Vector2i) -> bool:
+	var direction := next - game.player
+	for frame in 200:
+		game.walk(direction, 0.02)
+		_check(absf(game.offset.x) <= Game.SIDE_ROOM + 0.001 or absf(game.offset.y) <= Game.SIDE_ROOM + 0.001,
+				"the animal never cuts through a corner")
+		if game.player == next:
+			return true
+	return false
 
 
 func _test_levels() -> void:
@@ -74,11 +82,10 @@ func _test_walking() -> void:
 		route.append(game.exit_cell + game.exit_direction)
 		for next in route.slice(1):
 			_check(not game.won, "the game is not won early")
-			_check(game.step(_turn_toward(game, next)), "the route can be walked")
-			_check(game.player == next, "a step goes where it should")
+			_check(_walk_to(game, next), "the route can be walked")
 		_check(game.stars() == 3, "the shortest way earns three stars")
 		_check(game.won, "walking out of the exit wins")
-		_check(not game.step(0), "winning stops movement")
+		_check(game.walk(Vector2i.UP, 0.1) == 0.0, "winning stops movement")
 
 
 func _test_stars() -> void:
@@ -92,28 +99,57 @@ func _test_stars() -> void:
 				var next := game.player + direction
 				if (game.maze.can_move(game.player, direction)
 						and game.maze.find_route(next, game.exit_cell).size() > game.route_to_exit().size()):
-					game.step(_turn_toward(game, next))
+					_walk_to(game, next)
 					break
 		if game.route_to_exit().size() == before + 2:
 			found_long_dead_end = true
 			_check(game.mistakes == 1, "a long wrong path is one mistake")
 			_check(game.stars() == 2, "one mistake earns two stars")
-			game.step(2)
+			var dead_end := game.player
+			_walk_to(game, game.route_to_exit()[1])
 			_check(game.mistakes == 1, "coming back is not a mistake")
-			game.step(2)
+			_walk_to(game, dead_end)
 			_check(game.mistakes == 2, "going the wrong way again is another mistake")
 	_check(found_long_dead_end, "the test found a wrong path to try")
 
-	var bumping := Game.new()
-	var before := bumping.player
-	for quarter_turns in 4:
-		if not bumping.is_open(bumping.player, Maze.DIRECTIONS[quarter_turns]):
-			_check(not bumping.step(quarter_turns), "hedges block the way")
-			break
-	_check(bumping.player == before and bumping.facing == 0, "a bump changes nothing")
-	_check(bumping.mistakes == 0, "bumping into a hedge is not a mistake")
-	bumping.mistakes = 50
-	_check(bumping.stars() == 1, "there is always at least one star")
+	var blocked := Game.new()
+	for direction in Maze.DIRECTIONS:
+		if not blocked.is_open(blocked.player, direction):
+			var before := blocked.player
+			for frame in 100:
+				blocked.walk(direction, 0.05)
+			_check(blocked.player == before, "hedges block the way")
+			_check(blocked.offset.length() < 0.3, "the animal stops before the hedge")
+	_check(blocked.mistakes == 0, "walking against a hedge is not a mistake")
+	blocked.mistakes = 50
+	_check(blocked.stars() == 1, "there is always at least one star")
+
+
+# Presses random directions for a long time, to look for ways to get stuck or slip through hedges.
+func _test_random_walking() -> void:
+	var rng := RandomNumberGenerator.new()
+	for round in 40:
+		var game := _game_at(round % 3, 1 + round)
+		for press in 300:
+			var direction := Maze.DIRECTIONS[rng.randi_range(0, 3)]
+			for frame in rng.randi_range(1, 60):
+				var before := game.player
+				var old_position := game.position()
+				var walked := game.walk(direction, 0.02)
+				_check(walked <= 0.03, "the animal never jumps")
+				if game.player != before:
+					_check(game.is_open(before, game.player - before), "the animal only passes openings")
+				_check(absf(game.offset.x) <= Game.SIDE_ROOM + 0.001 or absf(game.offset.y) <= Game.SIDE_ROOM + 0.001,
+						"the animal stays between the hedges")
+				_check((game.position() - old_position).dot(Vector2(direction)) > -0.001, "the animal never walks backward")
+			if game.won:
+				break
+		if not game.won:
+			var route := game.route_to_exit()
+			route.append(game.exit_cell + game.exit_direction)
+			for next in route.slice(1):
+				_check(_walk_to(game, next), "the way out can always be walked")
+			_check(game.won, "the animal never gets stuck")
 
 
 func _test_progress() -> void:

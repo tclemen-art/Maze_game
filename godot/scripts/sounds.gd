@@ -8,8 +8,7 @@ var _players := {}
 
 func _ready() -> void:
 	# Each sound is a list of notes: [pitch at the start, pitch at the end, seconds].
-	_add("step", [[190.0, 120.0, 0.09]], -14.0)
-	_add("bump", [[240.0, 110.0, 0.22]], -10.0)
+	_add("step", [[190.0, 120.0, 0.09]], -20.0)
 	_add("go", [[392.0, 392.0, 0.14], [523.0, 523.0, 0.26]], -12.0)
 	_add("star1", [[784.0, 784.0, 0.35]], -10.0)
 	_add("star2", [[988.0, 988.0, 0.35]], -10.0)

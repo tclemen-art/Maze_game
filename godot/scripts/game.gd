@@ -6,13 +6,18 @@ const Maze := preload("res://scripts/maze.gd")
 
 const LANDMARK_KINDS := 5
 
+# Measured in squares from the middle of the current one.
+const SIDE_ROOM := 0.15  # How far the animal can go toward a hedge.
+const CORNER_HELP := 0.3  # From here on, the animal slips around the corner into the next square.
+const NEXT_SQUARE := 0.6  # A bit past the edge, so standing on the line does not flip back and forth.
+
 var rng := RandomNumberGenerator.new()
 var age_group := 0  # Index into Config.AGE_GROUPS.
 var level := 1
 var maze: Maze
 var start: Vector2i
-var player: Vector2i
-var facing := 0  # Index into Maze.DIRECTIONS.
+var player: Vector2i  # The square the animal is in.
+var offset := Vector2.ZERO  # Where it stands, from the middle of that square.
 var exit_cell: Vector2i
 var exit_direction: Vector2i
 var landmarks := {}  # Cell -> which kind of object stands there.
@@ -50,27 +55,55 @@ func next_level() -> void:
 	start_level(level + 1)
 
 
-func direction() -> Vector2i:
-	return Maze.DIRECTIONS[facing]
+func position() -> Vector2:
+	return Vector2(player) + offset
 
 
 func is_open(cell: Vector2i, toward: Vector2i) -> bool:
 	return maze.can_move(cell, toward) or (cell == exit_cell and toward == exit_direction)
 
 
-## Walks one square: 0 is ahead, 1 is to the right, -1 to the left and 2 is back.
-## Returns false if a hedge is in the way. Walking through the exit wins.
-func step(quarter_turns: int) -> bool:
-	var new_facing := posmod(facing + quarter_turns, 4)
-	if won or not is_open(player, Maze.DIRECTIONS[new_facing]):
-		return false
-	facing = new_facing
+## Walks up to `distance` squares in one of Maze.DIRECTIONS and returns how far the animal got.
+## Children don't have to aim: near an opening, the animal moves around the corner by itself.
+func walk(direction: Vector2i, distance: float) -> float:
+	if won:
+		return 0.0
+	var before := position()
+	var side := Vector2i(absi(direction.y), absi(direction.x))
+	var ahead := offset.dot(direction)
+	var aside := offset.dot(side)
+
+	if absf(aside) > SIDE_ROOM + 0.001:  # The extra bit allows for rounding.
+		# Between two squares, with hedges ahead. Slip toward the square that is open that way.
+		var sideways := side * int(signf(aside))
+		var next := player + sideways
+		if is_open(player, direction):
+			aside = move_toward(aside, 0.0, distance)
+		elif absf(aside) > CORNER_HELP and maze.can_move(player, sideways) and is_open(next, direction):
+			aside += signf(aside) * distance
+		else:
+			ahead = maxf(ahead, minf(ahead + distance, SIDE_ROOM))
+	elif is_open(player, direction):
+		ahead += distance
+		aside = move_toward(aside, 0.0, distance * 0.4)
+	else:
+		ahead = maxf(ahead, minf(ahead + distance, SIDE_ROOM))
+
+	offset = Vector2(direction) * ahead + Vector2(side) * aside
+	if ahead > NEXT_SQUARE:
+		_enter(direction)
+	elif absf(aside) > NEXT_SQUARE:
+		_enter(side * int(signf(aside)))
+	return position().distance_to(before)
+
+
+func _enter(direction: Vector2i) -> void:
 	var steps_left := route_to_exit().size()
-	player += direction()
+	player += direction
+	offset -= Vector2(direction)
 	won = not maze.contains(player)
 	if not won:
 		_count_mistake(route_to_exit().size() > steps_left)
-	return true
 
 
 ## Always at least one star, because finding the way out is already great.
@@ -91,8 +124,7 @@ func _count_mistake(is_wrong_way: bool) -> void:
 	_is_off_route = is_wrong_way
 
 
-# The child starts at the bottom of the map with an open path straight ahead, so that
-# "up on the map" and "forward in the maze" are the same thing at the beginning.
+# The animal starts at the bottom of the map with an open path straight up.
 func _choose_start() -> void:
 	var options: Array[Vector2i] = []
 	for x in maze.size.x:
@@ -101,21 +133,19 @@ func _choose_start() -> void:
 			options.append(cell)
 	start = options[rng.randi_range(0, options.size() - 1)]
 	player = start
-	facing = 0
+	offset = Vector2.ZERO
 
 
-# The exit is on the outer edge, as far from the start as possible.
+# The exit is always at the top, so the castle behind it is in view while walking. Of the
+# squares there, it takes the one with the longest way from the start.
 func _choose_exit() -> void:
+	exit_direction = Vector2i.UP
 	var longest := 0
-	for cell in maze.cells():
-		for toward in Maze.DIRECTIONS:
-			if maze.contains(cell + toward):
-				continue
-			var length := maze.find_route(start, cell).size()
-			if length > longest:
-				longest = length
-				exit_cell = cell
-				exit_direction = toward
+	for x in maze.size.x:
+		var length := maze.find_route(start, Vector2i(x, 0)).size()
+		if length > longest:
+			longest = length
+			exit_cell = Vector2i(x, 0)
 
 
 func _place_landmarks() -> void:

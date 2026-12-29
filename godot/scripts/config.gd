@@ -13,16 +13,17 @@ const AGE_GROUPS: Array[Dictionary] = [
 ]
 
 # A mistake is a wrong turn. No mistakes earns 3 stars, up to this many earns 2, more earns 1.
-# Bumping into a hedge or looking at the map again is never a mistake.
+# Walking against a hedge or looking at the map again is never a mistake.
 const MISTAKES_FOR_TWO_STARS := 2
 
 # Set to false to stop children from looking at the map again.
 const CAN_LOOK_AGAIN := true
 
 # Seconds. Bigger numbers are slower and calmer.
-const STEP_TIME := 0.8
-const TURN_TIME := 0.8
 const SWOOP_TIME := 2.8
+
+# How many squares the animal walks in a second.
+const WALK_SPEED := 1.25
 
 # Soft colors on purpose, so that young children are not overstimulated.
 const GRASS_COLOR := Color("aebf92")
