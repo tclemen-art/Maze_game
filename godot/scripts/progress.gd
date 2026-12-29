@@ -14,6 +14,12 @@ static func load_number(key: String, fallback: int, path := DEFAULT_PATH) -> int
 	return value if value is int and value >= 0 else fallback
 
 
+## Forgets everything, like a new installation.
+static func clear(path := DEFAULT_PATH) -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+
+
 ## Saves these values and keeps all others.
 static func save(values: Dictionary, path := DEFAULT_PATH) -> void:
 	var file := ConfigFile.new()

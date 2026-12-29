@@ -2,7 +2,7 @@
 extends Button
 ## A big round button with a picture, for children who can't read yet.
 
-enum Picture { UP, LEFT, RIGHT, DOWN, MAP, PLAY, ANIMAL, LABEL }
+enum Picture { UP, LEFT, RIGHT, DOWN, MAP, PLAY, ANIMAL, LABEL, GEAR }
 
 @export var picture := Picture.UP:
 	set(value):
@@ -56,6 +56,12 @@ func _draw() -> void:
 			draw_rect(Rect2(middle - Vector2(r, r), Vector2(r, r) * 2), white, false, r * 0.22)
 			for wall: Array in [[Vector2(-0.35, -1), Vector2(-0.35, 0.35)], [Vector2(0.35, 1), Vector2(0.35, -0.35)]]:
 				draw_line(middle + wall[0] * r, middle + wall[1] * r, white, r * 0.22)
+		Picture.GEAR:
+			for i in 8:
+				var tooth := Vector2.UP.rotated(TAU * i / 8) * r
+				draw_line(middle + tooth * 0.6, middle + tooth * 1.1, white, r * 0.36)
+			draw_circle(middle, r * 0.8, white, true, -1.0, true)
+			draw_circle(middle, r * 0.34, color, true, -1.0, true)
 		Picture.LABEL:
 			var font := get_theme_default_font()
 			var baseline := middle + Vector2(-radius, font.get_ascent(28) / 2 - 3)

@@ -41,9 +41,11 @@ two wrong turns earn two. Walking against a hedge or looking at the map again ne
 mistake. All stars are collected next to the level number.
 
 The round button at the top left goes back to choose another animal, and from there another age.
-The game remembers the age, the animal, the stars and one level for each age, on this device
-only. To start over at level 1 without stars, a grown-up can hold the level number on the map
-screen for three seconds.
+The game remembers the age, the animal, the stars and one level for each age, on this device only.
+
+The gear at the top right opens a menu for grown-ups, and so does the back button on Android or
+the Escape key. It can close the game, or erase everything and start over. Starting over has to
+be held for two seconds, so a child doesn't do it by accident.
 
 **How to run it**
 
@@ -116,6 +118,7 @@ Run the tests with `npm test`. GitHub also runs them on every push to `main` and
 | `godot/scripts/scenery.gd` | The world behind the exit: castle, hills, trees |
 | `godot/scripts/star_icon.gd` | The stars at the end |
 | `godot/scripts/direction_pad.gd` | The round pad for walking |
+| `godot/scripts/menu.gd`, `hold_button.gd` | The menu for grown-ups |
 | `godot/scripts/icon_button.gd` | The big picture buttons |
 | `godot/scripts/sounds.gd` | Makes the sounds |
 | `godot/scripts/progress.gd` | Remembers the age, animal, levels and stars |

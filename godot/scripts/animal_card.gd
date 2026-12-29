@@ -78,5 +78,5 @@ func _draw() -> void:
 ## A happy little jump. Wait for this before leaving the screen.
 func hop() -> void:
 	_animal.is_jumping = true
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	_animal.is_jumping = false

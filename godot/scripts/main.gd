@@ -49,7 +49,6 @@ var _is_following := false
 var _reward: Tween
 
 @onready var world := $World
-@onready var start_over_timer: Timer = $StartOverTimer
 @onready var camera: Camera3D = $Camera
 @onready var sounds := $Sounds
 
@@ -60,8 +59,8 @@ func _ready() -> void:
 	%MapButton.pressed.connect(_look_at_map)
 	%AnimalButton.pressed.connect(_show_animals)
 	%AgeButton.pressed.connect(_show_ages)
-	%LevelLabel.gui_input.connect(_on_level_label_input)
-	start_over_timer.timeout.connect(_start_over)
+	%MenuButton.pressed.connect(%Menu.open)
+	%Menu.start_over_chosen.connect(_start_over)
 	get_viewport().size_changed.connect(_on_size_changed)
 	_add_cards()
 
@@ -191,20 +190,10 @@ func _next_level() -> void:
 		_start_level(game.level + 1)
 
 
-# For grown-ups: holding the level number on the map goes back to level 1 with no stars.
-func _on_level_label_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		if event.pressed and state == State.MAP:
-			start_over_timer.start()
-		else:
-			start_over_timer.stop()
-
-
+# From the menu. Loading the scene again is the surest way to begin from nothing.
 func _start_over() -> void:
-	if state == State.MAP:
-		total_stars = 0
-		Progress.save({_level_key(): 1, "stars": 0})
-		_start_level(1)
+	Progress.clear()
+	get_tree().reload_current_scene()
 
 
 func _show_map() -> void:

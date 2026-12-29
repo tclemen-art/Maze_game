@@ -189,4 +189,6 @@ func _test_progress() -> void:
 	FileAccess.open(path, FileAccess.WRITE).store_string("[progress]\nstars=\"oops\"\nlevel_1=-4\n")
 	_check(Progress.load_number("stars", 0, path) == 0, "damaged text is ignored")
 	_check(Progress.load_number("level_1", 1, path) == 1, "impossible numbers are ignored")
-	DirAccess.remove_absolute(path)
+	Progress.save({"stars": 9, "age_group": 2}, path)
+	Progress.clear(path)
+	_check(Progress.load_number("stars", 0, path) == 0 and Progress.load_number("age_group", 5, path) == 5, "starting over forgets everything")

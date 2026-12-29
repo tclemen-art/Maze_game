@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/maze_world.gd" id="2"]
@@ -7,6 +7,8 @@
 [ext_resource type="Theme" path="res://theme.tres" id="5"]
 [ext_resource type="Script" path="res://scripts/star_icon.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/direction_pad.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/menu.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/hold_button.gd" id="9"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.6, 0.76, 0.86, 1)
@@ -47,10 +49,6 @@ script = ExtResource("2")
 
 [node name="Sounds" type="Node" parent="."]
 script = ExtResource("3")
-
-[node name="StartOverTimer" type="Timer" parent="."]
-wait_time = 3.0
-one_shot = true
 
 [node name="Sky" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")
@@ -105,7 +103,6 @@ offset_top = -58.0
 offset_right = 120.0
 offset_bottom = -16.0
 grow_vertical = 0
-mouse_filter = 0
 theme_override_colors/font_outline_color = Color(1, 0.9804, 0.9412, 1)
 theme_override_constants/outline_size = 10
 theme_override_font_sizes/font_size = 24
@@ -291,15 +288,10 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(110, 110)
 layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_top = 0.0
-anchor_right = 1.0
-anchor_bottom = 0.0
-offset_left = -134
-offset_top = 20
-offset_right = -24
-offset_bottom = 130
+offset_left = 12
+offset_top = 12
+offset_right = 122
+offset_bottom = 122
 focus_mode = 0
 tooltip_text = "Look at the map"
 script = ExtResource("4")
@@ -323,3 +315,98 @@ offset_bottom = -20.0
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("7")
+
+[node name="MenuButton" type="Button" parent="UI/Screen"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -88.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 88.0
+grow_horizontal = 0
+focus_mode = 0
+tooltip_text = "Menu"
+script = ExtResource("4")
+picture = 8
+color = Color(0.5, 0.56, 0.6, 1)
+
+[node name="Menu" type="Control" parent="UI/Screen"]
+unique_name_in_owner = true
+process_mode = 3
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8")
+
+[node name="Shade" type="ColorRect" parent="UI/Screen/Menu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.16, 0.23, 0.27, 0.55)
+
+[node name="Center" type="CenterContainer" parent="UI/Screen/Menu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="UI/Screen/Menu/Center"]
+layout_mode = 2
+
+[node name="Items" type="VBoxContainer" parent="UI/Screen/Menu/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="UI/Screen/Menu/Center/Panel/Items"]
+layout_mode = 2
+text = "For grown-ups"
+horizontal_alignment = 1
+
+[node name="KeepPlaying" type="Button" parent="UI/Screen/Menu/Center/Panel/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 88)
+layout_mode = 2
+focus_mode = 0
+text = "Keep playing"
+script = ExtResource("9")
+color = Color(0.42, 0.62, 0.46, 1)
+
+[node name="CloseGame" type="Button" parent="UI/Screen/Menu/Center/Panel/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 88)
+layout_mode = 2
+focus_mode = 0
+text = "Close game"
+script = ExtResource("9")
+color = Color(0.43, 0.58, 0.71, 1)
+
+[node name="StartOver" type="Button" parent="UI/Screen/Menu/Center/Panel/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 88)
+layout_mode = 2
+focus_mode = 0
+text = "Start over (hold)"
+script = ExtResource("9")
+color = Color(0.74, 0.5, 0.42, 1)
+hold_time = 2.0
+
+[node name="Note" type="Label" parent="UI/Screen/Menu/Center/Panel/Items"]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Starting over erases the levels, stars, age and animal."
+horizontal_alignment = 1
+autowrap_mode = 3
