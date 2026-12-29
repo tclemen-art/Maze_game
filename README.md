@@ -1,22 +1,31 @@
 # Maze Game
 
-A maze game that runs in a browser or in Godot. Each level is a new random maze, a little bigger than the last.
-Move the red dot to the gold square with the arrow keys, WASD, or by swiping.
+A memory maze for little children, made with Godot. They look at a maze from above and
+remember the way to the star. Then the walls grow, the camera swoops down inside, and they
+have to find the way out in 3D.
 
-## Run it in a browser
+There is also an earlier browser version, which is a plain 2D maze without the memory part.
 
-You need [Node.js](https://nodejs.org) 20 or newer. There is nothing else to install.
+## The Godot game
 
-```
-npm start
-```
+**How to play**
 
-Then open http://localhost:3000. Opening `index.html` by double-clicking won't work,
-because browsers block JavaScript modules in pages opened that way.
+1. Look at the map. The child wears a red cap that points the way they are looking.
+2. Press the green button to go inside.
+3. Walk with the big arrow buttons or the arrow keys, through the rainbow to the star.
 
-Run the tests with `npm test`. GitHub also runs them on every push to `main` and every pull request.
+| Key | What it does |
+| --- | --- |
+| Up or W | Walk |
+| Left, Right or A, D | Turn |
+| Down or S | Turn around |
+| M | Look at the map again |
+| Space or Enter | Go, or next maze |
 
-## Run it in Godot
+There is no timer and no way to lose. The mushroom, ball, snowman, flower and present are on
+the map and in the maze, to help children remember. The first two levels show footprints.
+
+**How to run it**
 
 You need [Godot](https://godotengine.org/download) 4.8 or newer (the standard version, not .NET).
 
@@ -30,8 +39,18 @@ To run the Godot tests:
 godot --headless --path godot --script res://tests/run_tests.gd
 ```
 
-The two versions share the same rules but not the same code, so a change to one
-has to be made in the other too.
+## Run it in a browser
+
+You need [Node.js](https://nodejs.org) 20 or newer. There is nothing else to install.
+
+```
+npm start
+```
+
+Then open http://localhost:3000. Opening `index.html` by double-clicking won't work,
+because browsers block JavaScript modules in pages opened that way.
+
+Run the tests with `npm test`. GitHub also runs them on every push to `main` and every pull request.
 
 ## Where things are
 
@@ -55,12 +74,15 @@ has to be made in the other too.
 | File | What it does |
 | --- | --- |
 | `godot/main.tscn` | The screen layout: open this in the Godot editor |
-| `godot/theme.tres` | Button, text and panel styles |
-| `godot/scripts/config.gd` | Maze sizes and colors: start here to tweak the game |
+| `godot/theme.tres` | Text and panel styles |
+| `godot/scripts/config.gd` | Maze sizes, speeds, hints and colors: start here to tweak the game |
 | `godot/scripts/maze.gd` | Builds random mazes |
-| `godot/scripts/game.gd` | Rules: levels, movement, winning |
-| `godot/scripts/maze_view.gd` | Draws the maze |
-| `godot/scripts/main.gd` | Controls, and connects everything |
+| `godot/scripts/game.gd` | Rules: levels, turning, walking, getting out |
+| `godot/scripts/maze_world.gd` | Builds the 3D maze, which is also the map |
+| `godot/scripts/shapes.gd` | Makes the star, rainbow and other objects |
+| `godot/scripts/icon_button.gd` | The big picture buttons |
+| `godot/scripts/sounds.gd` | Makes the sounds |
+| `godot/scripts/main.gd` | Controls and camera, and connects everything |
 | `godot/tests/` | Tests for the mazes and rules |
 
 ## Put the browser version online

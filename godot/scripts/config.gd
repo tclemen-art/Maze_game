@@ -1,13 +1,27 @@
 extends RefCounted
 ## Every setting you are likely to tweak lives here.
 
-# The maze starts small and grows each level until it reaches the maximum.
-const FIRST_LEVEL_SIZE := 8
-const SIZE_GROWTH := 2
-const MAX_SIZE := 30
+# Mazes start at 3 x 3 squares and grow by one square every few levels.
+const FIRST_LEVEL_SIZE := 3
+const LEVELS_PER_SIZE := 2
+const MAX_SIZE := 7
 
-const FLOOR_COLOR := Color("f4efe2")
-const WALL_COLOR := Color("1f3d36")
-const TRAIL_COLOR := Color("cfdcc4")
-const PLAYER_COLOR := Color("d9482b")
-const GOAL_COLOR := Color("e2a21b")
+# Up to this level, footprints on the map show the way to the star.
+const LAST_LEVEL_WITH_FOOTPRINTS := 2
+
+# Set to false to stop children from looking at the map again.
+const CAN_LOOK_AGAIN := true
+
+# Seconds. Bigger numbers are slower and calmer.
+const STEP_TIME := 0.45
+const TURN_TIME := 0.4
+const SWOOP_TIME := 2.6
+
+const GRASS_COLOR := Color("a9d977")
+const HEDGE_COLOR := Color("2f8f4e")
+const FLOOR_COLORS: Array[Color] = [Color("fbe8bd"), Color("f3d79c")]
+const FOOTPRINT_COLOR := Color("ee4f2c")
+const STAR_COLOR := Color("ffc21a")
+const RAINBOW: Array[Color] = [
+	Color("e8433f"), Color("ff9633"), Color("ffd93b"), Color("4fbf5b"), Color("3f8fe0"), Color("8f5bd0"),
+]

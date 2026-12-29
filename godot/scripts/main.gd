@@ -1,80 +1,194 @@
-extends Control
-## Starts the game and connects the rules, the drawing and the controls.
+extends Node3D
+## Runs the game: look at the map, swoop down into the maze, walk out, celebrate.
 
+const Config := preload("res://scripts/config.gd")
 const Game := preload("res://scripts/game.gd")
 
+enum State { MAP, BUSY, WALKING, WON }
+
+const NOTHING := ""
 const KEYS := {
-	KEY_UP: Vector2i.UP, KEY_W: Vector2i.UP,
-	KEY_RIGHT: Vector2i.RIGHT, KEY_D: Vector2i.RIGHT,
-	KEY_DOWN: Vector2i.DOWN, KEY_S: Vector2i.DOWN,
-	KEY_LEFT: Vector2i.LEFT, KEY_A: Vector2i.LEFT,
+	KEY_UP: "forward", KEY_W: "forward",
+	KEY_LEFT: "left", KEY_A: "left",
+	KEY_RIGHT: "right", KEY_D: "right",
+	KEY_DOWN: "around", KEY_S: "around",
 }
-const SWIPE_STEP := 24.0  # How far a finger travels for each move.
+const MAP_FOV := 30.0
+const WALK_FOV := 75.0
 
 var game := Game.new()
-var _swipe := Vector2.ZERO
-var _swiping := false
+var state := State.MAP
+var _next_action := NOTHING  # Remembers a press made while the last move is finishing.
+var _yaw := 0.0
+var _swoop := 0.0  # 0 is the map, 1 is inside the maze.
 
-@onready var maze_view: Control = %MazeView
-@onready var win_screen: Control = %WinScreen
+@onready var world := $World
+@onready var camera: Camera3D = $Camera
+@onready var sounds := $Sounds
 
 
 func _ready() -> void:
-	maze_view.game = game
-	%RestartButton.pressed.connect(_on_restart_pressed)
-	%NewMazeButton.pressed.connect(_on_new_maze_pressed)
-	%NextLevelButton.pressed.connect(_on_next_level_pressed)
-	_refresh()
+	%GoButton.pressed.connect(_enter_maze)
+	%NextButton.pressed.connect(_next_level)
+	%MapButton.pressed.connect(_look_at_map)
+	%ForwardButton.button_down.connect(_ask_for.bind("forward"))
+	%LeftButton.button_down.connect(_ask_for.bind("left"))
+	%RightButton.button_down.connect(_ask_for.bind("right"))
+	get_viewport().size_changed.connect(_place_camera)
+	_start_level()
 
 
-func _input(event: InputEvent) -> void:
-	if win_screen.visible:
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.pressed or event.echo:
 		return
-	if event is InputEventKey:
-		if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
-			return
-		if event.pressed and KEYS.has(event.physical_keycode):
-			get_viewport().set_input_as_handled()  # Keeps arrows from changing button focus.
-			_move(KEYS[event.physical_keycode])
-	elif event is InputEventScreenTouch:
-		_swiping = event.pressed and maze_view.get_global_rect().has_point(event.position)
-		_swipe = Vector2.ZERO
-	elif event is InputEventScreenDrag and _swiping:
-		_swipe += event.relative
-		if maxf(absf(_swipe.x), absf(_swipe.y)) >= SWIPE_STEP:
-			var horizontal := absf(_swipe.x) > absf(_swipe.y)
-			_move(Vector2i(int(signf(_swipe.x)), 0) if horizontal else Vector2i(0, int(signf(_swipe.y))))
-			_swipe = Vector2.ZERO
+	var key: Key = event.physical_keycode
+	if KEYS.has(key):
+		_ask_for(KEYS[key])
+	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		if state == State.MAP:
+			_enter_maze()
+		elif state == State.WON:
+			_next_level()
+	elif key == KEY_M:
+		_look_at_map()
 
 
-func _move(direction: Vector2i) -> void:
-	if not game.move(direction):
+func _process(_delta: float) -> void:
+	if state != State.WALKING:
 		return
-	_refresh()
+	var action := _next_action
+	_next_action = NOTHING
+	if action == NOTHING and _is_forward_held() and game.is_open(game.player, game.direction()):
+		action = "forward"
+	match action:
+		"forward": _step()
+		"left": _turn(-1)
+		"right": _turn(1)
+		"around": _turn(2)
+
+
+func _ask_for(action: String) -> void:
+	if %WalkButtons.visible:
+		_next_action = action
+
+
+func _is_forward_held() -> bool:
+	return (%ForwardButton.is_pressed() or Input.is_physical_key_pressed(KEY_UP)
+			or Input.is_physical_key_pressed(KEY_W))
+
+
+func _start_level() -> void:
+	world.build(game)
+	_yaw = 0.0
+	_swoop = 0.0
+	_show_map()
+
+
+func _next_level() -> void:
+	if state == State.WON:
+		game.next_level()
+		_start_level()
+
+
+func _show_map() -> void:
+	_set_state(State.MAP)
+	_place_camera()
+	if game.level <= Config.LAST_LEVEL_WITH_FOOTPRINTS:
+		world.show_footprints()
+
+
+func _enter_maze() -> void:
+	if state != State.MAP:
+		return
+	_set_state(State.BUSY)
+	sounds.play("go")
+	world.hide_footprints()
+	await _swoop_to(1.0)
+	_set_state(State.WALKING)
+
+
+func _look_at_map() -> void:
+	if state != State.WALKING or not Config.CAN_LOOK_AGAIN:
+		return
+	_set_state(State.BUSY)
+	await _swoop_to(0.0)
+	_show_map()
+
+
+func _step() -> void:
+	var before := camera.position
+	var moved := game.step_forward()
+	state = State.BUSY
+	var tween := create_tween()
+	if moved:
+		sounds.play("step")
+		tween.tween_property(camera, "position", world.eye_position(), Config.STEP_TIME)
+	else:
+		sounds.play("bump")
+		var ahead := before - camera.basis.z * 0.25
+		tween.tween_property(camera, "position", ahead, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(camera, "position", before, 0.2).set_trans(Tween.TRANS_SINE)
+	await tween.finished
 	if game.won:
-		_swiping = false
-		%ResultLabel.text = "You took %d moves. The shortest route was %d." % [game.moves, game.shortest_path]
-		win_screen.show()
-		%NextLevelButton.grab_focus()
+		sounds.play("win")
+		%Confetti.restart()
+		_set_state(State.WON)
+	else:
+		state = State.WALKING
 
 
-func _refresh() -> void:
+func _turn(quarter_turns: int) -> void:
+	game.turn(quarter_turns)
+	state = State.BUSY
+	_yaw -= quarter_turns * PI / 2
+	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(camera, "rotation:y", _yaw, Config.TURN_TIME * absi(quarter_turns))
+	await tween.finished
+	state = State.WALKING
+
+
+func _swoop_to(target: float) -> void:
+	var tween := create_tween()
+	tween.tween_method(_set_swoop, _swoop, target, Config.SWOOP_TIME)
+	await tween.finished
+
+
+func _set_swoop(amount: float) -> void:
+	_swoop = amount
+	_place_camera()
+
+
+# Moves the camera between high above the map and the child's eyes, while the walls grow.
+func _place_camera() -> void:
+	if state == State.WALKING or state == State.WON:
+		return
+	var view := get_viewport().get_visible_rect().size
+	var fits := minf(1.0, view.x / view.y) * 0.84
+	var half_view: float = world.radius() / fits
+	var height := half_view / tan(deg_to_rad(MAP_FOV / 2))
+	var banner_space := half_view * 0.08  # Moves the map down a little, below the banner.
+	var eye: Vector3 = world.eye_position()
+
+	# Sideways movement finishes first, so the camera drops in between the walls.
+	var sideways := smoothstep(0.0, 0.65, _swoop)
+	var down := smoothstep(0.0, 1.0, _swoop)
+	camera.position = Vector3(eye.x * sideways, lerpf(height, eye.y, down), lerpf(-banner_space, eye.z, sideways))
+	var looking_down := Quaternion.from_euler(Vector3(-PI / 2, 0, 0))
+	var looking_ahead := Quaternion.from_euler(Vector3(0, _yaw, 0))
+	camera.quaternion = looking_down.slerp(looking_ahead, smoothstep(0.35, 1.0, _swoop))
+	camera.fov = lerpf(MAP_FOV, WALK_FOV, down)
+	world.set_depth(smoothstep(0.1, 0.7, _swoop))
+	world.show_child(camera.position.y > 4.0)
+
+
+func _set_state(new_state: State) -> void:
+	state = new_state
+	_next_action = NOTHING
+	%Banner.visible = state == State.MAP or state == State.WON
+	%Message.text = "Hooray! You found the way out!" if state == State.WON else "Remember the way to the star!"
+	%Confetti.visible = state == State.WON
+	%GoButton.visible = state == State.MAP
+	%NextButton.visible = state == State.WON
+	%WalkButtons.visible = state == State.WALKING
+	%MapButton.visible = state == State.WALKING and Config.CAN_LOOK_AGAIN
 	%LevelLabel.text = "Level %d" % game.level
-	%MovesLabel.text = "Moves %d" % game.moves
-	maze_view.queue_redraw()
-
-
-func _on_restart_pressed() -> void:
-	game.restart()
-	_refresh()
-
-
-func _on_new_maze_pressed() -> void:
-	game.start_level(game.level)
-	_refresh()
-
-
-func _on_next_level_pressed() -> void:
-	win_screen.hide()
-	game.next_level()
-	_refresh()

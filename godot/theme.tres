@@ -1,74 +1,24 @@
-[gd_resource type="Theme" load_steps=5 format=3]
-
-[sub_resource type="StyleBoxFlat" id="button"]
-content_margin_left = 18.0
-content_margin_top = 10.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-bg_color = Color(0.1216, 0.2392, 0.2118, 0)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.1216, 0.2392, 0.2118, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="button_active"]
-content_margin_left = 18.0
-content_margin_top = 10.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-bg_color = Color(0.1216, 0.2392, 0.2118, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="button_focus"]
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.7098, 0.2118, 0.1098, 1)
-corner_radius_top_left = 9
-corner_radius_top_right = 9
-corner_radius_bottom_right = 9
-corner_radius_bottom_left = 9
-expand_margin_left = 5.0
-expand_margin_top = 5.0
-expand_margin_right = 5.0
-expand_margin_bottom = 5.0
+[gd_resource type="Theme" load_steps=3 format=3]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
-content_margin_left = 24.0
-content_margin_top = 24.0
-content_margin_right = 24.0
-content_margin_bottom = 24.0
-bg_color = Color(0.9569, 0.9373, 0.8863, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.1216, 0.2392, 0.2118, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+content_margin_left = 32.0
+content_margin_top = 10.0
+content_margin_right = 32.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.9804, 0.9412, 1)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
 
 [resource]
-default_font_size = 20
-Button/colors/font_color = Color(0.1216, 0.2392, 0.2118, 1)
-Button/colors/font_focus_color = Color(0.1216, 0.2392, 0.2118, 1)
-Button/colors/font_hover_color = Color(0.9569, 0.9373, 0.8863, 1)
-Button/colors/font_hover_pressed_color = Color(0.9569, 0.9373, 0.8863, 1)
-Button/colors/font_pressed_color = Color(0.9569, 0.9373, 0.8863, 1)
-Button/styles/focus = SubResource("button_focus")
-Button/styles/hover = SubResource("button_active")
-Button/styles/normal = SubResource("button")
-Button/styles/pressed = SubResource("button_active")
-Label/colors/font_color = Color(0.1216, 0.2392, 0.2118, 1)
+default_font_size = 30
+Button/styles/focus = SubResource("empty")
+Button/styles/hover = SubResource("empty")
+Button/styles/hover_pressed = SubResource("empty")
+Button/styles/normal = SubResource("empty")
+Button/styles/pressed = SubResource("empty")
+Label/colors/font_color = Color(0.1647, 0.2275, 0.3412, 1)
 PanelContainer/styles/panel = SubResource("panel")
