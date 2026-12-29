@@ -9,6 +9,10 @@ const MAX_SIZE := 7
 # Up to this level, footprints on the map show the way to the star.
 const LAST_LEVEL_WITH_FOOTPRINTS := 2
 
+# A mistake is a wrong turn. No mistakes earns 3 stars, up to this many earns 2, more earns 1.
+# Bumping into a hedge or looking at the map again is never a mistake.
+const MISTAKES_FOR_TWO_STARS := 2
+
 # Set to false to stop children from looking at the map again.
 const CAN_LOOK_AGAIN := true
 

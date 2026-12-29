@@ -16,6 +16,9 @@ var exit_cell: Vector2i
 var exit_direction: Vector2i
 var landmarks := {}  # Cell -> which kind of object stands there.
 var won := false
+var mistakes := 0
+
+var _is_off_route := false
 
 
 func _init() -> void:
@@ -30,6 +33,8 @@ func start_level(number: int) -> void:
 	level = number
 	maze = Maze.new(Vector2i.ONE * size_for_level(number), rng)
 	won = false
+	mistakes = 0
+	_is_off_route = false
 	_choose_start()
 	_choose_exit()
 	_place_landmarks()
@@ -56,13 +61,30 @@ func is_open(cell: Vector2i, toward: Vector2i) -> bool:
 func step_forward() -> bool:
 	if won or not is_open(player, direction()):
 		return false
+	var steps_left := route_to_exit().size()
 	player += direction()
 	won = not maze.contains(player)
+	if not won:
+		_count_mistake(route_to_exit().size() > steps_left)
 	return true
+
+
+## Always at least one star, because finding the way out is already great.
+func stars() -> int:
+	if mistakes == 0:
+		return 3
+	return 2 if mistakes <= Config.MISTAKES_FOR_TWO_STARS else 1
 
 
 func route_to_exit() -> Array[Vector2i]:
 	return maze.find_route(player, exit_cell)
+
+
+# Walking on along a wrong path is still the same mistake, however long the path is.
+func _count_mistake(is_wrong_way: bool) -> void:
+	if is_wrong_way and not _is_off_route:
+		mistakes += 1
+	_is_off_route = is_wrong_way
 
 
 # The child starts at the bottom of the map with an open path straight ahead, so that

@@ -4,6 +4,7 @@ extends Node3D
 const Config := preload("res://scripts/config.gd")
 const Game := preload("res://scripts/game.gd")
 const Maze := preload("res://scripts/maze.gd")
+const Scenery := preload("res://scripts/scenery.gd")
 const Shapes := preload("res://scripts/shapes.gd")
 
 const CELL := 2.0
@@ -19,11 +20,13 @@ var _landmarks: Node3D
 var _footprints: Node3D
 var _child: Node3D
 var _star: Node3D
+var _scenery: Node3D
+var _is_star_collected := false
 var _hedge := _make_hedge()
 
 
 func _process(_delta: float) -> void:
-	if is_instance_valid(_star):
+	if is_instance_valid(_star) and not _is_star_collected:
 		_star.scale = Vector3.ONE * (1.0 + 0.12 * sin(Time.get_ticks_msec() / 250.0))
 
 
@@ -64,6 +67,9 @@ func build(game: Game) -> void:
 ## 0 is flat like a drawing, 1 is the full 3D maze.
 func set_depth(amount: float) -> void:
 	_walls.scale.y = lerpf(FLAT, 1.0, amount)
+	# The world behind the exit pops up with the walls, so it never covers the map.
+	_scenery.visible = amount > 0.0
+	_scenery.scale.y = maxf(amount, FLAT)
 	# Objects are bigger on the map, then shrink into a corner so there is room to walk past.
 	for landmark: Node3D in _landmarks.get_children():
 		var shape: Node3D = landmark.get_child(0)
@@ -94,6 +100,14 @@ func show_footprints() -> void:
 			dot.position.y = 0.05
 			dot.scale = Vector3.ONE * 0.001
 			appear.tween_property(dot, "scale", Vector3.ONE, 0.12)
+
+
+## The star flies up and away, so the world behind it can be seen.
+func collect_star() -> void:
+	_is_star_collected = true
+	var fly := _star.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	fly.tween_property(_star, "position:y", _star.position.y + 1.6, 0.6)
+	fly.tween_property(_star, "scale", Vector3.ONE * 0.001, 0.6)
 
 
 func hide_footprints() -> void:
@@ -147,6 +161,12 @@ func _add_exit() -> void:
 	rainbow.rotation.y = atan2(outward.x, outward.z)
 	_content.add_child(rainbow)
 
+	_scenery = Scenery.new()
+	_scenery.position = edge
+	_scenery.rotation.y = rainbow.rotation.y
+	_content.add_child(_scenery)
+
+	_is_star_collected = false
 	_star = Shapes.star(0.65)
 	_star.position = to_world(_game.exit_cell) + outward * CELL * 1.45 + Vector3.UP * EYE_HEIGHT
 	_content.add_child(_star)

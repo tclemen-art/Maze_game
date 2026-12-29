@@ -30,6 +30,8 @@ static func ball(radius: float) -> SphereMesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2
+	mesh.radial_segments = 28  # Round enough, and light enough for tablets.
+	mesh.rings = 14
 	return mesh
 
 

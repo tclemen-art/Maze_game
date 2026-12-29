@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_mazes()
 	_test_levels()
 	_test_walking()
+	_test_stars()
 	_test_progress()
 	print("All tests passed." if _failures == 0 else "%d checks failed." % _failures)
 	quit(mini(_failures, 1))
@@ -62,6 +63,7 @@ func _test_walking() -> void:
 			while game.player + game.direction() != next:
 				game.turn(1)
 			_check(game.step_forward(), "the route can be walked")
+		_check(game.stars() == 3, "the shortest way earns three stars")
 		_check(game.won, "walking out of the exit wins")
 		_check(not game.step_forward(), "winning stops movement")
 
@@ -72,11 +74,49 @@ func _test_walking() -> void:
 	_check(not blocked.step_forward() and blocked.player == before, "walls block the player")
 
 
+func _test_stars() -> void:
+	var found_long_dead_end := false
+	for level in range(5, 60):
+		var game := Game.new()
+		game.start_level(level)
+		var before := game.route_to_exit().size()
+		# Walk ahead or turn off the route wherever possible, up to two squares deep.
+		for step in 2:
+			for quarter in 4:
+				var next := game.player + game.direction()
+				if (game.maze.can_move(game.player, game.direction())
+						and game.maze.find_route(next, game.exit_cell).size() > game.route_to_exit().size()):
+					game.step_forward()
+					break
+				game.turn(1)
+		if game.route_to_exit().size() == before + 2:
+			found_long_dead_end = true
+			_check(game.mistakes == 1, "a long wrong path is one mistake")
+			_check(game.stars() == 2, "one mistake earns two stars")
+			game.turn(2)
+			game.step_forward()
+			_check(game.mistakes == 1, "coming back is not a mistake")
+			game.turn(2)
+			game.step_forward()
+			_check(game.mistakes == 2, "going the wrong way again is another mistake")
+	_check(found_long_dead_end, "the test found a wrong path to try")
+
+	var bumping := Game.new()
+	while bumping.is_open(bumping.player, bumping.direction()):
+		bumping.turn(1)
+	bumping.step_forward()
+	_check(bumping.mistakes == 0, "bumping into a hedge is not a mistake")
+	bumping.mistakes = 50
+	_check(bumping.stars() == 1, "there is always at least one star")
+
+
 func _test_progress() -> void:
 	var path := "user://test_progress.cfg"
 	DirAccess.remove_absolute(path)
 	_check(Progress.load_level(path) == 1, "a new player starts at level 1")
-	Progress.save_level(6, path)
+	_check(Progress.load_stars(path) == 0, "a new player has no stars")
+	Progress.save(6, 14, path)
+	_check(Progress.load_stars(path) == 14, "stars are remembered")
 	_check(Progress.load_level(path) == 6, "progress is remembered")
 	FileAccess.open(path, FileAccess.WRITE).store_string("[progress]\nlevel=\"oops\"\n")
 	_check(Progress.load_level(path) == 1, "a damaged file starts at level 1")

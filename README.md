@@ -22,7 +22,11 @@ There is also an earlier browser version, which is a plain 2D maze without the m
 | M | Look at the map again |
 | Space or Enter | Go, or next maze |
 
-The game remembers the level, on this device only. To go back to level 1, a grown-up can hold
+At the end the child always gets one to three stars. No wrong turns earns three stars and
+fireworks, one or two wrong turns earn two stars. Bumping into a hedge or looking at the map
+again never counts as a mistake. All stars are collected next to the level number.
+
+The game remembers the level and the stars, on this device only. To start over at level 1 without stars, a grown-up can hold
 the level number on the map screen for three seconds.
 
 There is no timer and no way to lose. The mushroom, ball, snowman, flower and present are on
@@ -94,9 +98,11 @@ Run the tests with `npm test`. GitHub also runs them on every push to `main` and
 | `godot/scripts/game.gd` | Rules: levels, turning, walking, getting out |
 | `godot/scripts/maze_world.gd` | Builds the 3D maze, which is also the map |
 | `godot/scripts/shapes.gd` | Makes the star, rainbow and other objects |
+| `godot/scripts/scenery.gd` | The world behind the exit: castle, hills, balloons, bunnies |
+| `godot/scripts/star_icon.gd`, `fireworks.gd` | The reward at the end |
 | `godot/scripts/icon_button.gd` | The big picture buttons |
 | `godot/scripts/sounds.gd` | Makes the sounds |
-| `godot/scripts/progress.gd` | Remembers the level |
+| `godot/scripts/progress.gd` | Remembers the level and stars |
 | `godot/icon/` | App icons |
 | `godot/export_presets.cfg` | Android settings |
 | `godot/scripts/main.gd` | Controls and camera, and connects everything |

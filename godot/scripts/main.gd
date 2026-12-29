@@ -17,10 +17,18 @@ const KEYS := {
 const MAP_FOV := 30.0
 const WALK_FOV := 75.0
 
+const MESSAGES := {
+	1: "Hooray! You found the way out!",
+	2: "Great job! Only a few wrong turns!",
+	3: "Perfect! No wrong turns!",
+}
+
 var game := Game.new()
+var total_stars := 0
 var state := State.MAP
 var _next_action := NOTHING  # Remembers a press made while the last move is finishing.
 var _yaw := 0.0
+var _reward: Tween
 var _swoop := 0.0  # 0 is the map, 1 is inside the maze.
 
 @onready var world := $World
@@ -39,6 +47,7 @@ func _ready() -> void:
 	%LevelLabel.gui_input.connect(_on_level_label_input)
 	start_over_timer.timeout.connect(_start_over)
 	get_viewport().size_changed.connect(_place_camera)
+	total_stars = Progress.load_stars()
 	game.start_level(Progress.load_level())
 	_start_level()
 
@@ -95,7 +104,7 @@ func _next_level() -> void:
 		_start_level()
 
 
-# For grown-ups: holding the level number on the map goes back to level 1.
+# For grown-ups: holding the level number on the map goes back to level 1 with no stars.
 func _on_level_label_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.pressed and state == State.MAP:
@@ -106,7 +115,8 @@ func _on_level_label_input(event: InputEvent) -> void:
 
 func _start_over() -> void:
 	if state == State.MAP:
-		Progress.save_level(1)
+		total_stars = 0
+		Progress.save(1, total_stars)
 		game.start_level(1)
 		_start_level()
 
@@ -151,12 +161,32 @@ func _step() -> void:
 		tween.tween_property(camera, "position", before, 0.2).set_trans(Tween.TRANS_SINE)
 	await tween.finished
 	if game.won:
-		Progress.save_level(game.level + 1)
-		sounds.play("win")
-		%Confetti.restart()
+		total_stars += game.stars()
+		Progress.save(game.level + 1, total_stars)
 		_set_state(State.WON)
+		_celebrate()
 	else:
 		state = State.WALKING
+
+
+# Shows the earned stars one after another, with fireworks for a perfect round.
+func _celebrate() -> void:
+	sounds.play("win")
+	world.collect_star()
+	%Confetti.restart()
+	_reward = create_tween()
+	_reward.tween_interval(0.7)
+	var icons := %Reward.get_children()
+	for i in icons.size():
+		var icon: Control = icons[i]
+		icon.earned = i < game.stars()
+		icon.pivot_offset = icon.size / 2
+		icon.scale = Vector2.ZERO
+		if icon.earned:
+			_reward.tween_callback(sounds.play.bind("star%d" % (i + 1)))
+		_reward.tween_property(icon, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if game.stars() == 3:
+		_reward.tween_callback(%Fireworks.start)
 
 
 func _turn(quarter_turns: int) -> void:
@@ -207,7 +237,13 @@ func _set_state(new_state: State) -> void:
 	state = new_state
 	_next_action = NOTHING
 	%Banner.visible = state == State.MAP or state == State.WON
-	%Message.text = "Hooray! You found the way out!" if state == State.WON else "Remember the way to the star!"
+	%Message.text = MESSAGES[game.stars()] if state == State.WON else "Remember the way to the star!"
+	%Reward.visible = state == State.WON
+	if state != State.WON:
+		%Fireworks.stop()
+		if _reward != null:
+			_reward.kill()
+	%TotalStars.text = str(total_stars)
 	%Confetti.visible = state == State.WON
 	%GoButton.visible = state == State.MAP
 	%NextButton.visible = state == State.WON

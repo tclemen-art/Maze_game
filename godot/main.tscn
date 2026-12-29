@@ -1,14 +1,26 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/maze_world.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/sounds.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/icon_button.gd" id="4"]
 [ext_resource type="Theme" path="res://theme.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/star_icon.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/fireworks.gd" id="7"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.32, 0.66, 0.95, 1)
+sky_horizon_color = Color(0.83, 0.94, 0.99, 1)
+ground_bottom_color = Color(0.66, 0.85, 0.47, 1)
+ground_horizon_color = Color(0.83, 0.94, 0.99, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
 
 [sub_resource type="Environment" id="environment"]
-background_mode = 1
-background_color = Color(0.5647, 0.8314, 0.9804, 1)
+background_mode = 2
+sky = SubResource("sky")
 ambient_light_source = 2
 ambient_light_color = Color(1, 1, 1, 1)
 ambient_light_energy = 0.55
@@ -71,6 +83,11 @@ initial_velocity_max = 0.7
 angle_max = 360.0
 color_initial_ramp = SubResource("confetti_colors")
 
+[node name="Fireworks" type="Node3D" parent="Camera"]
+unique_name_in_owner = true
+visible = false
+script = ExtResource("7")
+
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="Screen" type="Control" parent="UI"]
@@ -99,6 +116,62 @@ theme_override_colors/font_outline_color = Color(1, 0.9804, 0.9412, 1)
 theme_override_constants/outline_size = 10
 theme_override_font_sizes/font_size = 24
 text = "Level 1"
+
+[node name="Collected" type="HBoxContainer" parent="UI/Screen"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -108.0
+offset_right = 120.0
+offset_bottom = -64.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="Control" parent="UI/Screen/Collected"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6")
+
+[node name="TotalStars" type="Label" parent="UI/Screen/Collected"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(1, 0.9804, 0.9412, 1)
+theme_override_constants/outline_size = 10
+text = "0"
+
+[node name="Reward" type="HBoxContainer" parent="UI/Screen"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 82.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Star1" type="Control" parent="UI/Screen/Reward"]
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6")
+
+[node name="Star2" type="Control" parent="UI/Screen/Reward"]
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6")
+
+[node name="Star3" type="Control" parent="UI/Screen/Reward"]
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6")
 
 [node name="Banner" type="PanelContainer" parent="UI/Screen"]
 unique_name_in_owner = true
