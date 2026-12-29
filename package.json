@@ -1,0 +1,14 @@
+{
+  "name": "maze-game",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A browser maze game with randomly generated levels.",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

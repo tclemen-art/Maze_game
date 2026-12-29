@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maze Game</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles/main.css" />
+    <script type="module" src="src/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Maze Game</h1>
+        <p class="stats">
+          <span>Level <strong id="level">1</strong></span>
+          <span>Moves <strong id="moves">0</strong></span>
+        </p>
+      </header>
+
+      <canvas id="maze" role="img" aria-label="Maze. Move the red dot to the gold square."></canvas>
+
+      <footer>
+        <p>Reach the gold square. Use the arrow keys, WASD, or swipe.</p>
+        <div class="buttons">
+          <button id="restart" type="button">Restart</button>
+          <button id="new-maze" type="button">New maze</button>
+        </div>
+      </footer>
+    </main>
+
+    <dialog id="win" aria-labelledby="win-title">
+      <h2 id="win-title">You made it out!</h2>
+      <p id="result"></p>
+      <form method="dialog"><button class="primary">Next level</button></form>
+    </dialog>
+  </body>
+</html>
