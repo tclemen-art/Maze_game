@@ -2,7 +2,7 @@
 extends Button
 ## A big round button with a picture, for children who can't read yet.
 
-enum Picture { FORWARD, LEFT, RIGHT, MAP, PLAY }
+enum Picture { FORWARD, LEFT, RIGHT, MAP, PLAY, CHARACTER }
 
 @export var picture := Picture.FORWARD:
 	set(value):
@@ -34,6 +34,13 @@ func _draw() -> void:
 			_turn_arrow(middle, r, -1)
 		Picture.RIGHT:
 			_turn_arrow(middle, r, 1)
+		Picture.CHARACTER:  # A bear's head.
+			for side: float in [-1.0, 1.0]:
+				draw_circle(middle + Vector2(0.72 * side, -0.62) * r, r * 0.4, Color.WHITE, true, -1.0, true)
+			draw_circle(middle + Vector2(0, 0.1) * r, r, Color.WHITE, true, -1.0, true)
+			for side: float in [-1.0, 1.0]:
+				draw_circle(middle + Vector2(0.36 * side, -0.08) * r, r * 0.13, color, true, -1.0, true)
+			draw_circle(middle + Vector2(0, 0.36) * r, r * 0.2, color, true, -1.0, true)
 		Picture.MAP:
 			draw_rect(Rect2(middle - Vector2(r, r), Vector2(r, r) * 2), Color.WHITE, false, r * 0.22)
 			for wall: Array in [[Vector2(-0.35, -1), Vector2(-0.35, 0.35)], [Vector2(0.35, 1), Vector2(0.35, -0.35)]]:

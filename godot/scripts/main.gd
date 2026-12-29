@@ -1,11 +1,13 @@
 extends Node3D
-## Runs the game: look at the map, swoop down into the maze, walk out, celebrate.
+## Runs the game: choose a character, look at the map, swoop down into the maze, walk out, celebrate.
 
+const CharacterCard := preload("res://scripts/character_card.gd")
+const Characters := preload("res://scripts/characters.gd")
 const Config := preload("res://scripts/config.gd")
 const Game := preload("res://scripts/game.gd")
 const Progress := preload("res://scripts/progress.gd")
 
-enum State { MAP, BUSY, WALKING, WON }
+enum State { PICKING, MAP, BUSY, WALKING, WON }
 
 const NOTHING := ""
 const KEYS := {
@@ -44,22 +46,34 @@ func _ready() -> void:
 	%ForwardButton.button_down.connect(_ask_for.bind("forward"))
 	%LeftButton.button_down.connect(_ask_for.bind("left"))
 	%RightButton.button_down.connect(_ask_for.bind("right"))
+	%CharacterButton.pressed.connect(_show_picker)
 	%LevelLabel.gui_input.connect(_on_level_label_input)
 	start_over_timer.timeout.connect(_start_over)
 	get_viewport().size_changed.connect(_place_camera)
 	total_stars = Progress.load_stars()
 	game.start_level(Progress.load_level())
+	world.character = mini(Progress.load_character(), Characters.COUNT - 1)
+	for kind in Characters.COUNT:
+		var card := CharacterCard.new(kind)
+		card.pressed.connect(_pick_character.bind(kind))
+		%Cards.add_child(card)
 	_start_level()
+	_show_picker()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
 	var key: Key = event.physical_keycode
-	if KEYS.has(key):
+	if state == State.PICKING and KEYS.get(key) in ["left", "right"]:
+		var step := 1 if KEYS[key] == "right" else -1
+		_highlight_card(posmod(world.character + step, Characters.COUNT))
+	elif KEYS.has(key):
 		_ask_for(KEYS[key])
 	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-		if state == State.MAP:
+		if state == State.PICKING:
+			_pick_character(world.character)
+		elif state == State.MAP:
 			_enter_maze()
 		elif state == State.WON:
 			_next_level()
@@ -89,6 +103,32 @@ func _ask_for(action: String) -> void:
 func _is_forward_held() -> bool:
 	return (%ForwardButton.is_pressed() or Input.is_physical_key_pressed(KEY_UP)
 			or Input.is_physical_key_pressed(KEY_W))
+
+
+func _show_picker() -> void:
+	if state != State.MAP:
+		return
+	world.hide_footprints()
+	_highlight_card(world.character)
+	_set_state(State.PICKING)
+
+
+func _highlight_card(kind: int) -> void:
+	world.character = kind
+	for card in %Cards.get_children():
+		card.is_chosen = card.kind == kind
+
+
+func _pick_character(kind: int) -> void:
+	if state != State.PICKING:
+		return
+	state = State.BUSY
+	_highlight_card(kind)
+	Progress.save_character(kind)
+	world.set_character(kind)
+	sounds.play("go")
+	await %Cards.get_child(kind).hop()
+	_show_map()
 
 
 func _start_level() -> void:
@@ -229,15 +269,21 @@ func _place_camera() -> void:
 	var looking_ahead := Quaternion.from_euler(Vector3(0, _yaw, 0))
 	camera.quaternion = looking_down.slerp(looking_ahead, smoothstep(0.35, 1.0, _swoop))
 	camera.fov = lerpf(MAP_FOV, WALK_FOV, down)
-	world.set_depth(smoothstep(0.1, 0.7, _swoop))
-	world.show_child(camera.position.y > 4.0)
+	var depth := smoothstep(0.1, 0.7, _swoop)
+	world.set_depth(depth)
+	world.place_character(depth, camera.position.y > 4.0)
 
 
 func _set_state(new_state: State) -> void:
 	state = new_state
 	_next_action = NOTHING
-	%Banner.visible = state == State.MAP or state == State.WON
-	%Message.text = MESSAGES[game.stars()] if state == State.WON else "Remember the way to the star!"
+	%Banner.visible = state in [State.PICKING, State.MAP, State.WON]
+	match state:
+		State.PICKING: %Message.text = "Who do you want to be?"
+		State.WON: %Message.text = MESSAGES[game.stars()]
+		_: %Message.text = "Remember the way to the star!"
+	%Picker.visible = state == State.PICKING
+	%CharacterButton.visible = state == State.MAP
 	%Reward.visible = state == State.WON
 	if state != State.WON:
 		%Fireworks.stop()

@@ -10,9 +10,10 @@ There is also an earlier browser version, which is a plain 2D maze without the m
 
 **How to play**
 
-1. Look at the map. The child wears a red cap that points the way they are looking.
-2. Press the green button to go inside.
-3. Walk with the big arrow buttons or the arrow keys, through the rainbow to the star.
+1. Choose a character: a bear, a bunny, a cat or one of three children.
+2. Look at the map. The red arrow shows which way the character is looking.
+3. Press the green button to go inside.
+4. Walk with the big arrow buttons or the arrow keys, through the rainbow to the star.
 
 | Key | What it does |
 | --- | --- |
@@ -26,7 +27,10 @@ At the end the child always gets one to three stars. No wrong turns earns three 
 fireworks, one or two wrong turns earn two stars. Bumping into a hedge or looking at the map
 again never counts as a mistake. All stars are collected next to the level number.
 
-The game remembers the level and the stars, on this device only. To start over at level 1 without stars, a grown-up can hold
+The character is on the map and cheers at the castle. The orange button on the map screen goes
+back to choose another one.
+
+The game remembers the level, the stars and the character, on this device only. To start over at level 1 without stars, a grown-up can hold
 the level number on the map screen for three seconds.
 
 There is no timer and no way to lose. The mushroom, ball, snowman, flower and present are on
@@ -98,11 +102,13 @@ Run the tests with `npm test`. GitHub also runs them on every push to `main` and
 | `godot/scripts/game.gd` | Rules: levels, turning, walking, getting out |
 | `godot/scripts/maze_world.gd` | Builds the 3D maze, which is also the map |
 | `godot/scripts/shapes.gd` | Makes the star, rainbow and other objects |
+| `godot/scripts/characters.gd` | The bear, bunny, cat and children |
+| `godot/scripts/character_card.gd` | A card on the choosing screen |
 | `godot/scripts/scenery.gd` | The world behind the exit: castle, hills, balloons, bunnies |
 | `godot/scripts/star_icon.gd`, `fireworks.gd` | The reward at the end |
 | `godot/scripts/icon_button.gd` | The big picture buttons |
 | `godot/scripts/sounds.gd` | Makes the sounds |
-| `godot/scripts/progress.gd` | Remembers the level and stars |
+| `godot/scripts/progress.gd` | Remembers the level, stars and character |
 | `godot/icon/` | App icons |
 | `godot/export_presets.cfg` | Android settings |
 | `godot/scripts/main.gd` | Controls and camera, and connects everything |

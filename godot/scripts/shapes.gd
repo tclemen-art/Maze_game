@@ -81,16 +81,12 @@ static func landmark(kind: int) -> Node3D:
 	return root
 
 
-## The child on the map. The peak of the cap points the way they are looking.
-static func child() -> Node3D:
+## Lies on the map in front of the character and points the way they are looking.
+static func arrow() -> Node3D:
 	var root := Node3D.new()
-	var red := material(Color("e8433f"))
-	add(root, cylinder(0.3, 0.7), material(Color("3f8fe0")), Vector3(0, 0.35, 0))
-	add(root, ball(0.36), material(Color("e9b58c")), Vector3(0, 0.95, 0))
-	add(root, ball(0.4), red, Vector3(0, 1.06, 0))
-	var peak := PrismMesh.new()
-	peak.size = Vector3(0.7, 0.5, 0.08)
-	add(root, peak, red, Vector3(0, 1.1, -0.55)).rotation.x = -PI / 2
+	var tip := PrismMesh.new()
+	tip.size = Vector3(0.62, 0.42, 0.06)
+	add(root, tip, material(Color("e8433f")), Vector3(0, 0.2, -0.95)).rotation.x = -PI / 2
 	return root
 
 

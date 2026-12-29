@@ -1,5 +1,5 @@
 extends RefCounted
-## Remembers the level and the collected stars. They are stored only on this device.
+## Remembers the level, the collected stars and the chosen character. They are stored only on this device.
 
 const DEFAULT_PATH := "user://progress.cfg"
 
@@ -13,9 +13,22 @@ static func load_stars(path := DEFAULT_PATH) -> int:
 
 
 static func save(level: int, stars: int, path := DEFAULT_PATH) -> void:
+	_store({"level": level, "stars": stars}, path)
+
+
+static func load_character(path := DEFAULT_PATH) -> int:
+	return maxi(_load_number("character", 0, path), 0)
+
+
+static func save_character(character: int, path := DEFAULT_PATH) -> void:
+	_store({"character": character}, path)
+
+
+static func _store(values: Dictionary, path: String) -> void:
 	var file := ConfigFile.new()
-	file.set_value("progress", "level", level)
-	file.set_value("progress", "stars", stars)
+	file.load(path)  # Keeps everything else. A missing file is fine.
+	for key: String in values:
+		file.set_value("progress", key, values[key])
 	var error := file.save(path)
 	if error != OK:
 		push_warning("Could not save progress: " + error_string(error))

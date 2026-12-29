@@ -1,6 +1,7 @@
 extends Node3D
 ## Builds the maze in 3D. With the walls squashed flat and seen from above, it is the map.
 
+const Characters := preload("res://scripts/characters.gd")
 const Config := preload("res://scripts/config.gd")
 const Game := preload("res://scripts/game.gd")
 const Maze := preload("res://scripts/maze.gd")
@@ -13,12 +14,20 @@ const WALL_THICKNESS := 0.3
 const EYE_HEIGHT := 1.0
 const FLAT := 0.02
 
+# On the map the character lies on its back, so children see its face.
+const ON_MAP := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
+const CHARACTER_SCALE := 0.95
+const ABOVE_OBJECTS := 2.2
+
+var character := 0
+
 var _game: Game
 var _content: Node3D
 var _walls: Node3D
 var _landmarks: Node3D
 var _footprints: Node3D
-var _child: Node3D
+var _figure: Node3D
+var _arrow: Node3D
 var _star: Node3D
 var _scenery: Node3D
 var _is_star_collected := false
@@ -58,9 +67,10 @@ func build(game: Game) -> void:
 		_landmarks.add_child(landmark)
 
 	_add_exit()
-	_child = Shapes.child()
-	_child.scale = Vector3.ONE * 1.3
-	_content.add_child(_child)
+	_arrow = Shapes.arrow()
+	_content.add_child(_arrow)
+	_figure = null
+	set_character(character)
 	set_depth(0.0)
 
 
@@ -77,10 +87,28 @@ func set_depth(amount: float) -> void:
 		shape.scale = Vector3.ONE * lerpf(1.6, 1.0, amount)
 
 
-func show_child(is_shown: bool) -> void:
-	_child.visible = is_shown
-	_child.position = to_world(_game.player)
-	_child.rotation.y = yaw_for(_game.facing)
+func set_character(kind: int) -> void:
+	character = kind
+	if _figure != null:
+		_figure.queue_free()
+	_figure = Characters.build(kind)
+	_content.add_child(_figure)
+	for part: GeometryInstance3D in _figure.get_children() + _arrow.get_children():
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # They float above the map.
+	place_character(0.0, true)
+
+
+## Lies flat on the map at 0 and stands in the maze at 1.
+func place_character(standing: float, is_shown: bool) -> void:
+	var spot := to_world(_game.player)
+	var yaw := yaw_for(_game.facing)
+	var turned := Quaternion(ON_MAP).slerp(Quaternion.from_euler(Vector3(0, yaw, 0)), standing)
+	_figure.visible = is_shown
+	_figure.basis = Basis(turned).scaled(Vector3.ONE * CHARACTER_SCALE)
+	_figure.position = spot + Vector3(0, ABOVE_OBJECTS, 0.7 * CHARACTER_SCALE) * (1.0 - standing)
+	_arrow.visible = is_shown and standing == 0.0
+	_arrow.position = spot + Vector3.UP * ABOVE_OBJECTS
+	_arrow.rotation.y = yaw
 
 
 ## Draws footprints from the child to the exit, one after another.
@@ -102,12 +130,27 @@ func show_footprints() -> void:
 			appear.tween_property(dot, "scale", Vector3.ONE, 0.12)
 
 
-## The star flies up and away, so the world behind it can be seen.
+## The star flies up and away, and the character jumps for joy in front of the castle.
 func collect_star() -> void:
+	_cheer()
 	_is_star_collected = true
 	var fly := _star.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	fly.tween_property(_star, "position:y", _star.position.y + 1.6, 0.6)
 	fly.tween_property(_star, "scale", Vector3.ONE * 0.001, 0.6)
+
+
+func _cheer() -> void:
+	var friend := Characters.build(character)
+	friend.position = Vector3(0.7, 0, 3.3)
+	friend.scale = Vector3.ONE * 0.001
+	_scenery.add_child(friend)
+	var appear := friend.create_tween()
+	appear.tween_interval(0.5)
+	appear.tween_property(friend, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var jump := friend.create_tween().set_loops()
+	jump.tween_property(friend, "position:y", 0.4, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	jump.tween_property(friend, "position:y", 0.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	jump.tween_interval(0.12)
 
 
 func hide_footprints() -> void:
