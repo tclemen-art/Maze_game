@@ -8,3 +8,11 @@ Thumbs.db
 
 # Godot
 .godot/
+
+# Android builds and signing keys: never commit these
+build/
+godot/android/
+*.apk
+*.aab
+*.keystore
+*.jks

@@ -4,6 +4,7 @@ extends SceneTree
 const Config := preload("res://scripts/config.gd")
 const Game := preload("res://scripts/game.gd")
 const Maze := preload("res://scripts/maze.gd")
+const Progress := preload("res://scripts/progress.gd")
 
 var _failures := 0
 
@@ -12,6 +13,7 @@ func _initialize() -> void:
 	_test_mazes()
 	_test_levels()
 	_test_walking()
+	_test_progress()
 	print("All tests passed." if _failures == 0 else "%d checks failed." % _failures)
 	quit(mini(_failures, 1))
 
@@ -68,3 +70,14 @@ func _test_walking() -> void:
 		blocked.turn(1)
 	var before := blocked.player
 	_check(not blocked.step_forward() and blocked.player == before, "walls block the player")
+
+
+func _test_progress() -> void:
+	var path := "user://test_progress.cfg"
+	DirAccess.remove_absolute(path)
+	_check(Progress.load_level(path) == 1, "a new player starts at level 1")
+	Progress.save_level(6, path)
+	_check(Progress.load_level(path) == 6, "progress is remembered")
+	FileAccess.open(path, FileAccess.WRITE).store_string("[progress]\nlevel=\"oops\"\n")
+	_check(Progress.load_level(path) == 1, "a damaged file starts at level 1")
+	DirAccess.remove_absolute(path)

@@ -22,6 +22,9 @@ There is also an earlier browser version, which is a plain 2D maze without the m
 | M | Look at the map again |
 | Space or Enter | Go, or next maze |
 
+The game remembers the level, on this device only. To go back to level 1, a grown-up can hold
+the level number on the map screen for three seconds.
+
 There is no timer and no way to lose. The mushroom, ball, snowman, flower and present are on
 the map and in the maze, to help children remember. The first two levels show footprints.
 
@@ -38,6 +41,17 @@ To run the Godot tests:
 ```
 godot --headless --path godot --script res://tests/run_tests.gd
 ```
+
+## Android
+
+The project has two export presets, under **Project > Export** in Godot:
+
+- **Android test** makes an APK to install on your own phone or tablet.
+- **Google Play** makes the AAB file the store asks for. It needs **Project > Install Android
+  Build Template** first, and your own release signing key.
+
+Godot offers to download the Android tools it needs the first time. Keep a safe backup of your
+release signing key and never commit it: this repository is public.
 
 ## Run it in a browser
 
@@ -82,6 +96,9 @@ Run the tests with `npm test`. GitHub also runs them on every push to `main` and
 | `godot/scripts/shapes.gd` | Makes the star, rainbow and other objects |
 | `godot/scripts/icon_button.gd` | The big picture buttons |
 | `godot/scripts/sounds.gd` | Makes the sounds |
+| `godot/scripts/progress.gd` | Remembers the level |
+| `godot/icon/` | App icons |
+| `godot/export_presets.cfg` | Android settings |
 | `godot/scripts/main.gd` | Controls and camera, and connects everything |
 | `godot/tests/` | Tests for the mazes and rules |
 

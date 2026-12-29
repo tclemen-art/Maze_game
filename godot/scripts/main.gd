@@ -3,6 +3,7 @@ extends Node3D
 
 const Config := preload("res://scripts/config.gd")
 const Game := preload("res://scripts/game.gd")
+const Progress := preload("res://scripts/progress.gd")
 
 enum State { MAP, BUSY, WALKING, WON }
 
@@ -23,6 +24,7 @@ var _yaw := 0.0
 var _swoop := 0.0  # 0 is the map, 1 is inside the maze.
 
 @onready var world := $World
+@onready var start_over_timer: Timer = $StartOverTimer
 @onready var camera: Camera3D = $Camera
 @onready var sounds := $Sounds
 
@@ -34,7 +36,10 @@ func _ready() -> void:
 	%ForwardButton.button_down.connect(_ask_for.bind("forward"))
 	%LeftButton.button_down.connect(_ask_for.bind("left"))
 	%RightButton.button_down.connect(_ask_for.bind("right"))
+	%LevelLabel.gui_input.connect(_on_level_label_input)
+	start_over_timer.timeout.connect(_start_over)
 	get_viewport().size_changed.connect(_place_camera)
+	game.start_level(Progress.load_level())
 	_start_level()
 
 
@@ -90,6 +95,22 @@ func _next_level() -> void:
 		_start_level()
 
 
+# For grown-ups: holding the level number on the map goes back to level 1.
+func _on_level_label_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.pressed and state == State.MAP:
+			start_over_timer.start()
+		else:
+			start_over_timer.stop()
+
+
+func _start_over() -> void:
+	if state == State.MAP:
+		Progress.save_level(1)
+		game.start_level(1)
+		_start_level()
+
+
 func _show_map() -> void:
 	_set_state(State.MAP)
 	_place_camera()
@@ -130,6 +151,7 @@ func _step() -> void:
 		tween.tween_property(camera, "position", before, 0.2).set_trans(Tween.TRANS_SINE)
 	await tween.finished
 	if game.won:
+		Progress.save_level(game.level + 1)
 		sounds.play("win")
 		%Confetti.restart()
 		_set_state(State.WON)

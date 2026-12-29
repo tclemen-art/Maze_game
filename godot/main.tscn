@@ -36,6 +36,10 @@ script = ExtResource("2")
 [node name="Sounds" type="Node" parent="."]
 script = ExtResource("3")
 
+[node name="StartOverTimer" type="Timer" parent="."]
+wait_time = 3.0
+one_shot = true
+
 [node name="Sky" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")
 
@@ -90,6 +94,7 @@ offset_top = -58.0
 offset_right = 120.0
 offset_bottom = -16.0
 grow_vertical = 0
+mouse_filter = 0
 theme_override_colors/font_outline_color = Color(1, 0.9804, 0.9412, 1)
 theme_override_constants/outline_size = 10
 theme_override_font_sizes/font_size = 24
