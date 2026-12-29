@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/maze_world.gd" id="2"]
@@ -6,13 +6,12 @@
 [ext_resource type="Script" path="res://scripts/icon_button.gd" id="4"]
 [ext_resource type="Theme" path="res://theme.tres" id="5"]
 [ext_resource type="Script" path="res://scripts/star_icon.gd" id="6"]
-[ext_resource type="Script" path="res://scripts/fireworks.gd" id="7"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
-sky_top_color = Color(0.32, 0.66, 0.95, 1)
-sky_horizon_color = Color(0.83, 0.94, 0.99, 1)
+sky_top_color = Color(0.6, 0.76, 0.86, 1)
+sky_horizon_color = Color(0.88, 0.92, 0.92, 1)
 ground_bottom_color = Color(0.66, 0.85, 0.47, 1)
-ground_horizon_color = Color(0.83, 0.94, 0.99, 1)
+ground_horizon_color = Color(0.88, 0.92, 0.92, 1)
 sun_angle_max = 0.0
 
 [sub_resource type="Sky" id="sky"]
@@ -23,21 +22,21 @@ background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 2
 ambient_light_color = Color(1, 1, 1, 1)
-ambient_light_energy = 0.55
+ambient_light_energy = 0.42
 
-[sub_resource type="StandardMaterial3D" id="confetti_material"]
+[sub_resource type="StandardMaterial3D" id="sparkle_material"]
 shading_mode = 0
 vertex_color_use_as_albedo = true
 cull_mode = 2
 
-[sub_resource type="QuadMesh" id="confetti_mesh"]
-material = SubResource("confetti_material")
-size = Vector2(0.07, 0.07)
+[sub_resource type="QuadMesh" id="sparkle_mesh"]
+material = SubResource("sparkle_material")
+size = Vector2(0.05, 0.05)
 
-[sub_resource type="Gradient" id="confetti_colors"]
+[sub_resource type="Gradient" id="sparkle_colors"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8)
-colors = PackedColorArray(0.91, 0.26, 0.25, 1, 1, 0.59, 0.2, 1, 1, 0.85, 0.23, 1, 0.25, 0.56, 0.88, 1, 0.56, 0.36, 0.82, 1)
+offsets = PackedFloat32Array(0, 0.5)
+colors = PackedColorArray(0.93, 0.78, 0.42, 1, 0.98, 0.95, 0.86, 1)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -57,36 +56,30 @@ environment = SubResource("environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-58, 32, 0)
-light_energy = 0.3
+light_energy = 0.24
 shadow_enabled = true
 directional_shadow_max_distance = 80.0
 
 [node name="Camera" type="Camera3D" parent="."]
 current = true
 
-[node name="Confetti" type="CPUParticles3D" parent="Camera"]
+[node name="Sparkles" type="CPUParticles3D" parent="Camera"]
 unique_name_in_owner = true
-position = Vector3(0, 1.6, -2)
+position = Vector3(0, 1.6, -3)
 visible = false
 cast_shadow = 0
 emitting = false
-amount = 160
-lifetime = 3.0
-mesh = SubResource("confetti_mesh")
+amount = 22
+lifetime = 5.0
+mesh = SubResource("sparkle_mesh")
 emission_shape = 3
-emission_box_extents = Vector3(2.4, 0.5, 0.6)
+emission_box_extents = Vector3(2.8, 0.5, 0.6)
 direction = Vector3(0, -1, 0)
-spread = 40.0
-gravity = Vector3(0, -0.7, 0)
+spread = 20.0
+gravity = Vector3(0, -0.12, 0)
 initial_velocity_min = 0.2
-initial_velocity_max = 0.7
-angle_max = 360.0
-color_initial_ramp = SubResource("confetti_colors")
-
-[node name="Fireworks" type="Node3D" parent="Camera"]
-unique_name_in_owner = true
-visible = false
-script = ExtResource("7")
+initial_velocity_max = 0.4
+color_initial_ramp = SubResource("sparkle_colors")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -173,7 +166,7 @@ layout_mode = 2
 mouse_filter = 2
 script = ExtResource("6")
 
-[node name="CharacterButton" type="Button" parent="UI/Screen"]
+[node name="AnimalButton" type="Button" parent="UI/Screen"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(88, 88)
@@ -183,10 +176,10 @@ offset_top = 8.0
 offset_right = 96.0
 offset_bottom = 96.0
 focus_mode = 0
-tooltip_text = "Choose another character"
+tooltip_text = "Choose another animal"
 script = ExtResource("4")
-picture = 5
-color = Color(0.93, 0.5, 0.2, 1)
+picture = 6
+color = Color(0.76, 0.56, 0.4, 1)
 
 [node name="Picker" type="ColorRect" parent="UI/Screen"]
 unique_name_in_owner = true
@@ -197,7 +190,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.56, 0.83, 0.98, 1)
+color = Color(0.72, 0.81, 0.84, 1)
 
 [node name="Center" type="CenterContainer" parent="UI/Screen/Picker"]
 layout_mode = 1
@@ -209,12 +202,34 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Cards" type="GridContainer" parent="UI/Screen/Picker/Center"]
+[node name="AgeCards" type="GridContainer" parent="UI/Screen/Picker/Center"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 24
 columns = 3
+
+[node name="AnimalCards" type="GridContainer" parent="UI/Screen/Picker/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 24
+columns = 3
+
+[node name="AgeButton" type="Button" parent="UI/Screen"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 1
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 96.0
+offset_bottom = 96.0
+focus_mode = 0
+tooltip_text = "Change age"
+script = ExtResource("4")
+picture = 7
+color = Color(0.54, 0.5, 0.66, 1)
 
 [node name="Banner" type="PanelContainer" parent="UI/Screen"]
 unique_name_in_owner = true
@@ -247,8 +262,8 @@ offset_bottom = -28
 focus_mode = 0
 tooltip_text = "Go!"
 script = ExtResource("4")
-picture = 4
-color = Color(0.2392, 0.7059, 0.3373, 1)
+picture = 5
+color = Color(0.42, 0.62, 0.46, 1)
 
 [node name="NextButton" type="Button" parent="UI/Screen"]
 unique_name_in_owner = true
@@ -267,8 +282,8 @@ offset_bottom = -28
 focus_mode = 0
 tooltip_text = "Next maze"
 script = ExtResource("4")
-picture = 4
-color = Color(0.2392, 0.7059, 0.3373, 1)
+picture = 5
+color = Color(0.42, 0.62, 0.46, 1)
 
 [node name="MapButton" type="Button" parent="UI/Screen"]
 unique_name_in_owner = true
@@ -287,50 +302,78 @@ offset_bottom = 130
 focus_mode = 0
 tooltip_text = "Look at the map"
 script = ExtResource("4")
-picture = 3
-color = Color(0.5608, 0.3569, 0.8157, 1)
+picture = 4
+color = Color(0.54, 0.5, 0.66, 1)
 
-[node name="WalkButtons" type="HBoxContainer" parent="UI/Screen"]
+[node name="WalkButtons" type="Control" parent="UI/Screen"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
+anchors_preset = 3
+anchor_left = 1.0
 anchor_top = 1.0
-anchor_right = 0.5
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_bottom = -20.0
-grow_horizontal = 2
+offset_left = -390.0
+offset_top = -262.0
+offset_right = -20.0
+offset_bottom = -18.0
+grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 28
 
-[node name="LeftButton" type="Button" parent="UI/Screen/WalkButtons"]
+[node name="UpButton" type="Button" parent="UI/Screen/WalkButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 140)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Turn left"
-script = ExtResource("4")
-picture = 1
-color = Color(0.2471, 0.5608, 0.8784, 1)
-
-[node name="ForwardButton" type="Button" parent="UI/Screen/WalkButtons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 140)
-layout_mode = 2
+custom_minimum_size = Vector2(118, 118)
+layout_mode = 0
+offset_left = 126.0
+offset_top = 0.0
+offset_right = 244.0
+offset_bottom = 118.0
 focus_mode = 0
 tooltip_text = "Walk"
 script = ExtResource("4")
 picture = 0
-color = Color(0.2392, 0.7059, 0.3373, 1)
+color = Color(0.43, 0.58, 0.71, 1)
+
+[node name="LeftButton" type="Button" parent="UI/Screen/WalkButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 118)
+layout_mode = 0
+offset_left = 0.0
+offset_top = 126.0
+offset_right = 118.0
+offset_bottom = 244.0
+focus_mode = 0
+tooltip_text = "Go left"
+script = ExtResource("4")
+picture = 1
+color = Color(0.43, 0.58, 0.71, 1)
+
+[node name="DownButton" type="Button" parent="UI/Screen/WalkButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 118)
+layout_mode = 0
+offset_left = 126.0
+offset_top = 126.0
+offset_right = 244.0
+offset_bottom = 244.0
+focus_mode = 0
+tooltip_text = "Go back"
+script = ExtResource("4")
+picture = 3
+color = Color(0.43, 0.58, 0.71, 1)
 
 [node name="RightButton" type="Button" parent="UI/Screen/WalkButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 140)
-layout_mode = 2
+custom_minimum_size = Vector2(118, 118)
+layout_mode = 0
+offset_left = 252.0
+offset_top = 126.0
+offset_right = 370.0
+offset_bottom = 244.0
 focus_mode = 0
-tooltip_text = "Turn right"
+tooltip_text = "Go right"
 script = ExtResource("4")
 picture = 2
-color = Color(0.2471, 0.5608, 0.8784, 1)
+color = Color(0.43, 0.58, 0.71, 1)

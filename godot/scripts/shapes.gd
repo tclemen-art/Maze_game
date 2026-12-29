@@ -46,34 +46,35 @@ static func cylinder(radius: float, height: float) -> CylinderMesh:
 ## Objects that stand in the maze and are also on the map, to help children remember the way.
 static func landmark(kind: int) -> Node3D:
 	var root := Node3D.new()
-	var white := material(Color("fffaf0"))
+	var white := material(Color("efeae0"))
 	match kind:
 		0:  # Mushroom
 			add(root, cylinder(0.13, 0.5), white, Vector3(0, 0.25, 0))
-			var cap := add(root, ball(0.38), material(Color("e8433f")), Vector3(0, 0.5, 0))
+			var cap := add(root, ball(0.38), material(Color("bf6b60")), Vector3(0, 0.5, 0))
 			cap.scale.y = 0.7
 			for i in 5:
 				var around := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 5) * 0.25
 				add(root, ball(0.07), white, around + Vector3(0, 0.69, 0))
 			add(root, ball(0.09), white, Vector3(0, 0.74, 0))
 		1:  # Beach ball
-			for i in 6:
-				var slice := add(root, ball(0.36), material(Config.RAINBOW[i]), Vector3(0, 0.36, 0))
-				slice.scale = Vector3(1.0, 1.0, 0.28)
-				slice.rotation.y = PI * i / 6
+			add(root, ball(0.36), material(Color("7d9fbb")), Vector3(0, 0.36, 0))
+			for i in 3:
+				var stripe := add(root, ball(0.365), white, Vector3(0, 0.36, 0))
+				stripe.scale = Vector3(1.0, 1.0, 0.28)
+				stripe.rotation.y = PI * i / 3
 		2:  # Snowman
 			add(root, ball(0.34), white, Vector3(0, 0.3, 0))
 			add(root, ball(0.24), white, Vector3(0, 0.76, 0))
-			add(root, cylinder(0.25, 0.04), material(Color("34405c")), Vector3(0, 0.96, 0))
-			add(root, cylinder(0.16, 0.24), material(Color("34405c")), Vector3(0, 1.08, 0))
+			add(root, cylinder(0.25, 0.04), material(Color("56607a")), Vector3(0, 0.96, 0))
+			add(root, cylinder(0.16, 0.24), material(Color("56607a")), Vector3(0, 1.08, 0))
 		3:  # Flower
 			add(root, cylinder(0.04, 0.7), material(Config.HEDGE_COLOR), Vector3(0, 0.35, 0))
 			for i in 7:
 				var petal := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 7) * 0.24
-				add(root, ball(0.14), material(Color("ff6fae")), petal + Vector3(0, 0.74, 0))
+				add(root, ball(0.14), material(Color("cf95a4")), petal + Vector3(0, 0.74, 0))
 			add(root, ball(0.17), material(Config.STAR_COLOR), Vector3(0, 0.78, 0))
 		4:  # Present
-			add(root, box(Vector3(0.56, 0.5, 0.56)), material(Color("3f8fe0")), Vector3(0, 0.25, 0))
+			add(root, box(Vector3(0.56, 0.5, 0.56)), material(Color("8d86ad")), Vector3(0, 0.25, 0))
 			add(root, box(Vector3(0.14, 0.52, 0.58)), material(Config.STAR_COLOR), Vector3(0, 0.26, 0))
 			add(root, box(Vector3(0.58, 0.52, 0.14)), material(Config.STAR_COLOR), Vector3(0, 0.26, 0))
 			add(root, ball(0.1), material(Config.STAR_COLOR), Vector3(-0.09, 0.58, 0))
@@ -81,19 +82,20 @@ static func landmark(kind: int) -> Node3D:
 	return root
 
 
-## Lies on the map in front of the character and points the way they are looking.
+## Lies on the map in front of the animal and points the way it is looking.
 static func arrow() -> Node3D:
 	var root := Node3D.new()
 	var tip := PrismMesh.new()
 	tip.size = Vector3(0.62, 0.42, 0.06)
-	add(root, tip, material(Color("e8433f")), Vector3(0, 0.2, -0.95)).rotation.x = -PI / 2
+	add(root, tip, material(Config.FOOTPRINT_COLOR), Vector3(0, 0.2, -1.0)).rotation.x = -PI / 2
+	root.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
 
 
 ## A rainbow to walk through, wide enough for one maze square.
 static func rainbow(width: float) -> Node3D:
 	var root := Node3D.new()
-	var band := 0.06
+	var band := 0.07
 	for i in Config.RAINBOW.size():
 		var ring := TorusMesh.new()
 		ring.outer_radius = width / 2 - i * band
@@ -101,7 +103,7 @@ static func rainbow(width: float) -> Node3D:
 		add(root, ring, material(Config.RAINBOW[i])).rotation.x = PI / 2
 	for ring: MeshInstance3D in root.get_children():
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.scale.y = 2.3
+	root.scale.y = 2.6
 	return root
 
 

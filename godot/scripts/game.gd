@@ -1,5 +1,5 @@
 extends RefCounted
-## The rules: levels, turning, walking and getting out. Nothing here touches the screen.
+## The rules: levels, walking and getting out. Nothing here touches the screen.
 
 const Config := preload("res://scripts/config.gd")
 const Maze := preload("res://scripts/maze.gd")
@@ -7,6 +7,7 @@ const Maze := preload("res://scripts/maze.gd")
 const LANDMARK_KINDS := 5
 
 var rng := RandomNumberGenerator.new()
+var age_group := 0  # Index into Config.AGE_GROUPS.
 var level := 1
 var maze: Maze
 var start: Vector2i
@@ -25,8 +26,13 @@ func _init() -> void:
 	start_level(1)
 
 
-static func size_for_level(number: int) -> int:
-	return mini(Config.FIRST_LEVEL_SIZE + (number - 1) / Config.LEVELS_PER_SIZE, Config.MAX_SIZE)
+func size_for_level(number: int) -> int:
+	var settings := Config.AGE_GROUPS[age_group]
+	return mini(settings["first_size"] + (number - 1) / int(settings["levels_per_size"]), settings["max_size"])
+
+
+func has_footprints() -> bool:
+	return level <= Config.AGE_GROUPS[age_group]["footprint_levels"]
 
 
 func start_level(number: int) -> void:
@@ -48,19 +54,17 @@ func direction() -> Vector2i:
 	return Maze.DIRECTIONS[facing]
 
 
-## Use 1 for right, -1 for left and 2 to turn around.
-func turn(quarter_turns: int) -> void:
-	facing = posmod(facing + quarter_turns, 4)
-
-
 func is_open(cell: Vector2i, toward: Vector2i) -> bool:
 	return maze.can_move(cell, toward) or (cell == exit_cell and toward == exit_direction)
 
 
-## Returns true if the player moved. Walking through the exit wins.
-func step_forward() -> bool:
-	if won or not is_open(player, direction()):
+## Walks one square: 0 is ahead, 1 is to the right, -1 to the left and 2 is back.
+## Returns false if a hedge is in the way. Walking through the exit wins.
+func step(quarter_turns: int) -> bool:
+	var new_facing := posmod(facing + quarter_turns, 4)
+	if won or not is_open(player, Maze.DIRECTIONS[new_facing]):
 		return false
+	facing = new_facing
 	var steps_left := route_to_exit().size()
 	player += direction()
 	won = not maze.contains(player)

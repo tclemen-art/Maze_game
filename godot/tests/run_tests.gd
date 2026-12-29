@@ -40,71 +40,77 @@ func _test_mazes() -> void:
 		_check(openings / 2 == size.x * size.y - 1, "the maze has no loops")
 
 
+func _game_at(age_group: int, level: int) -> Game:
+	var game := Game.new()
+	game.age_group = age_group
+	game.start_level(level)
+	return game
+
+
+# How far to turn from the way the player looks to reach a neighboring square.
+func _turn_toward(game: Game, next: Vector2i) -> int:
+	return posmod(Maze.DIRECTIONS.find(next - game.player) - game.facing, 4)
+
+
 func _test_levels() -> void:
-	_check(Game.size_for_level(1) == Config.FIRST_LEVEL_SIZE, "the first maze is small")
-	_check(Game.size_for_level(1000) == Config.MAX_SIZE, "mazes stop growing at the maximum size")
-	for level in range(1, 200):
-		var game := Game.new()
-		game.start_level(level)
-		_check(game.is_open(game.start, Vector2i.UP), "the path ahead is open at the start")
-		_check(game.exit_cell != game.start, "the exit is not at the start")
-		_check(not game.maze.contains(game.exit_cell + game.exit_direction), "the exit leads outside")
-		_check(not game.landmarks.has(game.start), "the start is free of objects")
+	for age_group in Config.AGE_GROUPS.size():
+		var settings := Config.AGE_GROUPS[age_group]
+		_check(_game_at(age_group, 1).maze.size.x == settings["first_size"], "each age starts at its own size")
+		_check(_game_at(age_group, 500).maze.size.x == settings["max_size"], "mazes stop growing at the maximum size")
+		if age_group > 0:
+			_check(settings["first_size"] > Config.AGE_GROUPS[age_group - 1]["first_size"], "older children start bigger")
+		for level in range(1, 60):
+			var game := _game_at(age_group, level)
+			_check(game.is_open(game.start, Vector2i.UP), "the path ahead is open at the start")
+			_check(game.exit_cell != game.start, "the exit is not at the start")
+			_check(not game.maze.contains(game.exit_cell + game.exit_direction), "the exit leads outside")
+			_check(not game.landmarks.has(game.start), "the start is free of objects")
 
 
 func _test_walking() -> void:
 	for level in range(1, 60):
-		var game := Game.new()
-		game.start_level(level)
+		var game := _game_at(level % Config.AGE_GROUPS.size(), level)
 		var route := game.route_to_exit()
 		route.append(game.exit_cell + game.exit_direction)
 		for next in route.slice(1):
 			_check(not game.won, "the game is not won early")
-			while game.player + game.direction() != next:
-				game.turn(1)
-			_check(game.step_forward(), "the route can be walked")
+			_check(game.step(_turn_toward(game, next)), "the route can be walked")
+			_check(game.player == next, "a step goes where it should")
 		_check(game.stars() == 3, "the shortest way earns three stars")
 		_check(game.won, "walking out of the exit wins")
-		_check(not game.step_forward(), "winning stops movement")
-
-	var blocked := Game.new()
-	while blocked.is_open(blocked.player, blocked.direction()):
-		blocked.turn(1)
-	var before := blocked.player
-	_check(not blocked.step_forward() and blocked.player == before, "walls block the player")
+		_check(not game.step(0), "winning stops movement")
 
 
 func _test_stars() -> void:
 	var found_long_dead_end := false
-	for level in range(5, 60):
-		var game := Game.new()
-		game.start_level(level)
+	for level in range(1, 60):
+		var game := _game_at(2, level)
 		var before := game.route_to_exit().size()
-		# Walk ahead or turn off the route wherever possible, up to two squares deep.
+		# Leave the route wherever possible, up to two squares deep.
 		for step in 2:
-			for quarter in 4:
-				var next := game.player + game.direction()
-				if (game.maze.can_move(game.player, game.direction())
+			for direction in Maze.DIRECTIONS:
+				var next := game.player + direction
+				if (game.maze.can_move(game.player, direction)
 						and game.maze.find_route(next, game.exit_cell).size() > game.route_to_exit().size()):
-					game.step_forward()
+					game.step(_turn_toward(game, next))
 					break
-				game.turn(1)
 		if game.route_to_exit().size() == before + 2:
 			found_long_dead_end = true
 			_check(game.mistakes == 1, "a long wrong path is one mistake")
 			_check(game.stars() == 2, "one mistake earns two stars")
-			game.turn(2)
-			game.step_forward()
+			game.step(2)
 			_check(game.mistakes == 1, "coming back is not a mistake")
-			game.turn(2)
-			game.step_forward()
+			game.step(2)
 			_check(game.mistakes == 2, "going the wrong way again is another mistake")
 	_check(found_long_dead_end, "the test found a wrong path to try")
 
 	var bumping := Game.new()
-	while bumping.is_open(bumping.player, bumping.direction()):
-		bumping.turn(1)
-	bumping.step_forward()
+	var before := bumping.player
+	for quarter_turns in 4:
+		if not bumping.is_open(bumping.player, Maze.DIRECTIONS[quarter_turns]):
+			_check(not bumping.step(quarter_turns), "hedges block the way")
+			break
+	_check(bumping.player == before and bumping.facing == 0, "a bump changes nothing")
 	_check(bumping.mistakes == 0, "bumping into a hedge is not a mistake")
 	bumping.mistakes = 50
 	_check(bumping.stars() == 1, "there is always at least one star")
@@ -113,15 +119,13 @@ func _test_stars() -> void:
 func _test_progress() -> void:
 	var path := "user://test_progress.cfg"
 	DirAccess.remove_absolute(path)
-	_check(Progress.load_level(path) == 1, "a new player starts at level 1")
-	_check(Progress.load_stars(path) == 0, "a new player has no stars")
-	Progress.save(6, 14, path)
-	_check(Progress.load_stars(path) == 14, "stars are remembered")
-	Progress.save_character(3, path)
-	_check(Progress.load_level(path) == 6 and Progress.load_stars(path) == 14, "choosing a character keeps progress")
-	_check(Progress.load_level(path) == 6, "progress is remembered")
-	Progress.save(7, 17, path)
-	_check(Progress.load_character(path) == 3, "progress keeps the character")
-	FileAccess.open(path, FileAccess.WRITE).store_string("[progress]\nlevel=\"oops\"\n")
-	_check(Progress.load_level(path) == 1, "a damaged file starts at level 1")
+	_check(Progress.load_number("stars", 0, path) == 0, "a new player starts fresh")
+	Progress.save({"level_1": 6, "stars": 14}, path)
+	Progress.save({"animal": 3}, path)
+	_check(Progress.load_number("level_1", 1, path) == 6, "progress is remembered")
+	_check(Progress.load_number("level_2", 1, path) == 1, "every age has its own level")
+	_check(Progress.load_number("animal", 0, path) == 3, "the animal is remembered")
+	FileAccess.open(path, FileAccess.WRITE).store_string("[progress]\nstars=\"oops\"\nlevel_1=-4\n")
+	_check(Progress.load_number("stars", 0, path) == 0, "damaged text is ignored")
+	_check(Progress.load_number("level_1", 1, path) == 1, "impossible numbers are ignored")
 	DirAccess.remove_absolute(path)

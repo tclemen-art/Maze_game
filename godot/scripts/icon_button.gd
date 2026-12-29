@@ -2,64 +2,73 @@
 extends Button
 ## A big round button with a picture, for children who can't read yet.
 
-enum Picture { FORWARD, LEFT, RIGHT, MAP, PLAY, CHARACTER }
+enum Picture { UP, LEFT, RIGHT, DOWN, MAP, PLAY, ANIMAL, LABEL }
 
-@export var picture := Picture.FORWARD:
+@export var picture := Picture.UP:
 	set(value):
 		picture = value
 		queue_redraw()
-@export var color := Color("3f8fe0"):
+@export var color := Color("6d93b5"):
 	set(value):
 		color = value
 		queue_redraw()
+
+## Only shown with Picture.LABEL.
+var label := "":
+	set(value):
+		label = value
+		queue_redraw()
+
+
+# When a button disappears under a finger, Godot never sees the release and would ignore the
+# next press. Switching it off and on again makes it forget the old press.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not Engine.is_editor_hint() and is_visible_in_tree():
+		disabled = true
+		disabled = false
 
 
 func _draw() -> void:
 	var middle := size / 2
 	var radius := minf(size.x, size.y) / 2 - 4
-	var pressed_down := is_pressed()
-	draw_circle(middle + Vector2(0, 4), radius, color.darkened(0.35), true, -1.0, true)
-	if pressed_down:
+	draw_circle(middle + Vector2(0, 4), radius, color.darkened(0.25), true, -1.0, true)
+	if is_pressed():
 		middle.y += 4
-	draw_circle(middle, radius, color.lightened(0.12) if is_hovered() else color, true, -1.0, true)
+	draw_circle(middle, radius, color.lightened(0.1) if is_hovered() else color, true, -1.0, true)
 
+	var white := Color("fdfaf3")
 	var r := radius * 0.5
 	match picture:
-		Picture.FORWARD:
-			_shape(middle, r, [Vector2(0, -1), Vector2(1, 0.05), Vector2(0.4, 0.05), Vector2(0.4, 1),
-					Vector2(-0.4, 1), Vector2(-0.4, 0.05), Vector2(-1, 0.05)])
+		Picture.UP: _arrow(middle, r, 0.0)
+		Picture.RIGHT: _arrow(middle, r, PI / 2)
+		Picture.DOWN: _arrow(middle, r, PI)
+		Picture.LEFT: _arrow(middle, r, -PI / 2)
 		Picture.PLAY:
-			_shape(middle, r, [Vector2(-0.6, -1), Vector2(1.05, 0), Vector2(-0.6, 1)])
-		Picture.LEFT:
-			_turn_arrow(middle, r, -1)
-		Picture.RIGHT:
-			_turn_arrow(middle, r, 1)
-		Picture.CHARACTER:  # A bear's head.
+			_shape(middle, r, 0.0, [Vector2(-0.6, -1), Vector2(1.05, 0), Vector2(-0.6, 1)])
+		Picture.ANIMAL:  # A bear's head.
 			for side: float in [-1.0, 1.0]:
-				draw_circle(middle + Vector2(0.72 * side, -0.62) * r, r * 0.4, Color.WHITE, true, -1.0, true)
-			draw_circle(middle + Vector2(0, 0.1) * r, r, Color.WHITE, true, -1.0, true)
+				draw_circle(middle + Vector2(0.72 * side, -0.62) * r, r * 0.4, white, true, -1.0, true)
+			draw_circle(middle + Vector2(0, 0.1) * r, r, white, true, -1.0, true)
 			for side: float in [-1.0, 1.0]:
 				draw_circle(middle + Vector2(0.36 * side, -0.08) * r, r * 0.13, color, true, -1.0, true)
 			draw_circle(middle + Vector2(0, 0.36) * r, r * 0.2, color, true, -1.0, true)
 		Picture.MAP:
-			draw_rect(Rect2(middle - Vector2(r, r), Vector2(r, r) * 2), Color.WHITE, false, r * 0.22)
+			draw_rect(Rect2(middle - Vector2(r, r), Vector2(r, r) * 2), white, false, r * 0.22)
 			for wall: Array in [[Vector2(-0.35, -1), Vector2(-0.35, 0.35)], [Vector2(0.35, 1), Vector2(0.35, -0.35)]]:
-				draw_line(middle + wall[0] * r, middle + wall[1] * r, Color.WHITE, r * 0.22)
+				draw_line(middle + wall[0] * r, middle + wall[1] * r, white, r * 0.22)
+		Picture.LABEL:
+			var font := get_theme_default_font()
+			var baseline := middle + Vector2(-radius, font.get_ascent(28) / 2 - 3)
+			draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, radius * 2, 28, white)
 
 
-func _shape(middle: Vector2, scale_by: float, points: Array[Vector2]) -> void:
+func _arrow(middle: Vector2, scale_by: float, angle: float) -> void:
+	_shape(middle, scale_by, angle, [Vector2(0, -1), Vector2(1, 0.05), Vector2(0.4, 0.05), Vector2(0.4, 1),
+			Vector2(-0.4, 1), Vector2(-0.4, 0.05), Vector2(-1, 0.05)])
+
+
+func _shape(middle: Vector2, scale_by: float, angle: float, points: Array[Vector2]) -> void:
 	var corners := PackedVector2Array()
 	for point in points:
-		corners.append(middle + point * scale_by)
-	draw_colored_polygon(corners, Color.WHITE)
-
-
-# A road that goes up and then bends to one side (-1 for left, 1 for right).
-func _turn_arrow(middle: Vector2, r: float, side: int) -> void:
-	var road := PackedVector2Array([Vector2(-0.6 * side, 1) * r + middle])
-	for i in 9:
-		var angle := PI / 2 * i / 8
-		road.append(middle + Vector2((-0.6 + 0.6 * (1 - cos(angle))) * side, 0.15 - 0.6 * sin(angle)) * r)
-	road.append(middle + Vector2(0.3 * side, -0.45) * r)
-	draw_polyline(road, Color.WHITE, r * 0.5)
-	_shape(middle, r, [Vector2(0.25 * side, -1.1), Vector2(1.1 * side, -0.45), Vector2(0.25 * side, 0.2)])
+		corners.append(middle + point.rotated(angle) * scale_by)
+	draw_colored_polygon(corners, Color("fdfaf3"))

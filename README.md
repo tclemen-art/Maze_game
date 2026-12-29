@@ -10,31 +10,38 @@ There is also an earlier browser version, which is a plain 2D maze without the m
 
 **How to play**
 
-1. Choose a character: a bear, a bunny, a cat or one of three children.
-2. Look at the map. The red arrow shows which way the character is looking.
-3. Press the green button to go inside.
-4. Walk with the big arrow buttons or the arrow keys, through the rainbow to the star.
+1. Choose an age: 3–4, 5–6 or 7+. This sets how big the mazes are.
+2. Choose an animal: bear, bunny, cat, dog, panda or penguin.
+3. Look at the map. The red arrow shows which way the animal is looking.
+4. Press the green button to go inside. The camera follows the animal.
+5. Walk with the arrow buttons or the arrow keys, through the rainbow to the star.
 
 | Key | What it does |
 | --- | --- |
-| Up or W | Walk |
-| Left, Right or A, D | Turn |
-| Down or S | Turn around |
+| Up or W | Walk ahead |
+| Left, Right or A, D | Walk to that side |
+| Down or S | Walk back |
 | M | Look at the map again |
 | Space or Enter | Go, or next maze |
 
-At the end the child always gets one to three stars. No wrong turns earns three stars and
-fireworks, one or two wrong turns earn two stars. Bumping into a hedge or looking at the map
-again never counts as a mistake. All stars are collected next to the level number.
+| Age | First maze | Biggest maze | Footprints on the map |
+| --- | --- | --- | --- |
+| 3–4 | 3 x 3 | 5 x 5 | Levels 1 to 6 |
+| 5–6 | 4 x 4 | 6 x 6 | Levels 1 and 2 |
+| 7+ | 5 x 5 | 8 x 8 | None |
 
-The character is on the map and cheers at the castle. The orange button on the map screen goes
-back to choose another one.
+There is no timer and no way to lose. A mushroom, a ball, a snowman, a flower and a present are
+on the map and in the maze, to help children remember. Hedges that would hide the animal sink
+down. Colors, sounds and movement are soft on purpose, so children are not overstimulated.
 
-The game remembers the level, the stars and the character, on this device only. To start over at level 1 without stars, a grown-up can hold
-the level number on the map screen for three seconds.
+At the end the child always gets one to three stars. No wrong turns earns three stars, one or
+two wrong turns earn two. Bumping into a hedge or looking at the map again never counts as a
+mistake. All stars are collected next to the level number.
 
-There is no timer and no way to lose. The mushroom, ball, snowman, flower and present are on
-the map and in the maze, to help children remember. The first two levels show footprints.
+The round button at the top left goes back to choose another animal, and from there another age.
+The game remembers the age, the animal, the stars and one level for each age, on this device
+only. To start over at level 1 without stars, a grown-up can hold the level number on the map
+screen for three seconds.
 
 **How to run it**
 
@@ -97,18 +104,18 @@ Run the tests with `npm test`. GitHub also runs them on every push to `main` and
 | --- | --- |
 | `godot/main.tscn` | The screen layout: open this in the Godot editor |
 | `godot/theme.tres` | Text and panel styles |
-| `godot/scripts/config.gd` | Maze sizes, speeds, hints and colors: start here to tweak the game |
+| `godot/scripts/config.gd` | Ages, maze sizes, speeds and colors: start here to tweak the game |
 | `godot/scripts/maze.gd` | Builds random mazes |
-| `godot/scripts/game.gd` | Rules: levels, turning, walking, getting out |
+| `godot/scripts/game.gd` | Rules: levels, walking, stars, getting out |
 | `godot/scripts/maze_world.gd` | Builds the 3D maze, which is also the map |
 | `godot/scripts/shapes.gd` | Makes the star, rainbow and other objects |
-| `godot/scripts/characters.gd` | The bear, bunny, cat and children |
-| `godot/scripts/character_card.gd` | A card on the choosing screen |
-| `godot/scripts/scenery.gd` | The world behind the exit: castle, hills, balloons, bunnies |
-| `godot/scripts/star_icon.gd`, `fireworks.gd` | The reward at the end |
+| `godot/scripts/animal.gd` | The animals and how they walk |
+| `godot/scripts/animal_card.gd` | A card on the choosing screens |
+| `godot/scripts/scenery.gd` | The world behind the exit: castle, hills, trees |
+| `godot/scripts/star_icon.gd` | The stars at the end |
 | `godot/scripts/icon_button.gd` | The big picture buttons |
 | `godot/scripts/sounds.gd` | Makes the sounds |
-| `godot/scripts/progress.gd` | Remembers the level, stars and character |
+| `godot/scripts/progress.gd` | Remembers the age, animal, levels and stars |
 | `godot/icon/` | App icons |
 | `godot/export_presets.cfg` | Android settings |
 | `godot/scripts/main.gd` | Controls and camera, and connects everything |
